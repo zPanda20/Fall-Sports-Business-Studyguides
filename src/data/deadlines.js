@@ -253,7 +253,7 @@ export const DEADLINES = [
     title: 'Asynchronous work 2: submission',
     course: 'Market Research',
     courseId: 'market-research',
-    dueAt: '2026-12-04T23:59:00+01:00',
-    note: 'An individual submission, listed on the platform as "Asynch 2_Submission" and to be submitted before 4 December 2026. Only the day was given, so this is set to the end of that day. Check the exact time on the platform.',
+    dueAt: '2026-12-04T13:00:00+01:00',
+    note: 'An individual submission, listed on the platform as "Asynch 2_Submission", to submit before 4 December 2026. The platform showed 3 days 20 hours remaining on Monday 30 November at about 16:45, which puts the deadline at about 13:00 on Friday 4 December. The platform only shows whole hours, so it could be a few minutes either side. Check the exact time on the platform and tap Change date if it differs.',
   },
 ];
