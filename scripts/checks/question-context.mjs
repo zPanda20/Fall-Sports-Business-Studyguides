@@ -44,4 +44,14 @@ export default function ({ ok_ }) {
   }
   const cb = find('competitive-balance-integrity', 'q6');
   ok_(cb && /240/.test(cb.q) && /120/.test(cb.q) && /80/.test(cb.q) && /60/.test(cb.q) && /20%/.test(cb.q), 'question context: competitive-balance ratio question lists the four revenues and the 20% pool');
+
+  // Foundations of Sport Management is tested on concepts and critical thinking (multiple choice, short answers, essays),
+  // so its multiple-choice questions must not be pure arithmetic: every option a bare number, amount or percentage.
+  const bare = /^[\s$€£~≈−+-]*[\d.,]+\s*(%|[MBK]|million|billion|times)?\s*$/i;
+  const smTopics = new Set(topics.filter((t) => t.course === 'sport-management').map((t) => t.id));
+  for (const { where, item } of all) {
+    if (!smTopics.has(where.split('/')[0]) || !Array.isArray(item.options)) continue;
+    const numeric = item.options.filter((o) => bare.test(String(o))).length;
+    ok_(numeric < 3, `question context: ${where} is a calculation question in a concept-based exam: "${(item.q || '').slice(0, 70)}"`);
+  }
 }

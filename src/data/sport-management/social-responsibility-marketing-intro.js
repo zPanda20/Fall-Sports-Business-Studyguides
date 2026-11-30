@@ -433,10 +433,15 @@ export const socialResponsibilityMarketingIntroTopic = {
     {
       id: 'q6',
       type: 'mcq',
-      q: 'Summit gives $0.50 from each of 400,000 tickets to youth hockey. How much is that?',
-      options: ['$200,000', '$20,000', '$400,000', '$2,000,000'],
+      q: 'Summit gives a fixed amount from every ticket to a free youth hockey program, publishes the total and shares photos of the coaching. Why does this protect it from looking performative?',
+      options: [
+        'The commitment is fixed, public and tied to every ticket, so what Summit says matches what it does',
+        'Any donation to a charity is automatically seen as authentic',
+        'Donating through tickets costs less than advertising, so fans do not mind',
+        'Fans rarely check whether a team’s actions match its words',
+      ],
       answer: 0,
-      explanation: '400,000 × $0.50 = $200,000.',
+      explanation: 'Performative efforts get punished when fans spot a gap between words and actions. A fixed, published commitment tied to every ticket, with photos of the result, is consistent: say what you do, and do what you say.',
       review: { section: 'sports', slide: 0 },
     },
     {
