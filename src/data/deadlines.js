@@ -248,4 +248,12 @@ export const DEADLINES = [
     group: true,
     note: 'Only the day (14 December) was given, so this is set to the end of that day. One student uploads for the group on Boostcamp. Quantitative: report, jamovi file and Qualtrics file. Qualitative: report, instrument, synthetic data, Taguette export and AI documentation. Check the exact time on Boostcamp.',
   },
+  {
+    id: 'market-research-async-2',
+    title: 'Asynchronous work 2: submission',
+    course: 'Market Research',
+    courseId: 'market-research',
+    dueAt: '2026-12-04T23:59:00+01:00',
+    note: 'An individual submission, listed on the platform as "Asynch 2_Submission" and to be submitted before 4 December 2026. Only the day was given, so this is set to the end of that day. Check the exact time on the platform.',
+  },
 ];
