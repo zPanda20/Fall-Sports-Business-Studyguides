@@ -832,7 +832,7 @@ export const courses = [
     overviewSource: 'From the Techway lesson document',
     overview: [
       { label: 'What it covers', text: 'Chapters 1 to 8 of the lesson (how generative AI works, getting started with ChatGPT, prompt engineering with CLEAR, writing techniques, productivity with IMPACT, creativity with GENIUS, analysis with INSIGHT, advanced prompting), plus two masterclass and practical sessions, the GDPR and AI Act chapter, the Beyond ChatGPT ecosystem chapter and a mock exam.' },
-      { label: 'Exam', text: 'This course has an exam. The lesson describes the final as multiple choice (single answer) on themes such as CLEAR, GDPR by design, configuring assistants, workflows, image prompts, chain-of-thought and adapted communication. The mock exam topic shows the longer written format used for practice.' },
+      { label: 'Exam', text: 'This course has an exam on Friday 11 December 2026, 13:00 to 15:00 (the timetable lists it as an evaluation, class meeting 15 of 15). The lesson describes the final as multiple choice (single answer) on themes such as CLEAR, GDPR by design, configuring assistants, workflows, image prompts, chain-of-thought and adapted communication. The mock exam topic shows the longer written format used for practice.' },
       { label: 'How to use this guide', text: 'Each topic has plain-language slides, key terms, a real example, a sports example (all set at the fictional Beacon Athletic football club), multiple-choice practice and exam-style questions with marking points. Some lesson content is a snapshot of fast-moving tools and rules, and the topics flag where facts needed updating.' },
     ],
     blocks: [

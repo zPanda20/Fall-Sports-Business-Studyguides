@@ -1,7 +1,7 @@
 import { useId } from 'react';
 
-// The four exam gemstones. Each has its own color and its own cut, so they can be told apart without relying on color alone.
-//   ruby (oval cut), sapphire (classic diamond cut), emerald (emerald cut), amethyst (hexagon cut), topaz (pear cut)
+// The exam gemstones. Each has its own color and its own cut, so they can be told apart without relying on color alone.
+//   ruby (oval cut), sapphire (classic diamond cut), emerald (emerald cut), amethyst (hexagon cut), topaz (pear cut), aquamarine (triangle cut)
 // The names are for the code only; the app does not print them.
 // tones: hi = catches the light, mid, base, deep = in shadow.
 export const GEMS = {
@@ -10,6 +10,7 @@ export const GEMS = {
   emerald: { name: 'Emerald', tones: { hi: '#b4fadc', mid: '#32d49a', base: '#0b9c6a', deep: '#04563a' } },
   amethyst: { name: 'Amethyst', tones: { hi: '#e0bfff', mid: '#aa63f2', base: '#7b39c6', deep: '#47217d' } },
   topaz: { name: 'Topaz', tones: { hi: '#ffe7a3', mid: '#ffb02e', base: '#e07b00', deep: '#7d3f00' } },
+  aquamarine: { name: 'Aquamarine', tones: { hi: '#b8f6fb', mid: '#2fd0dc', base: '#0b95a8', deep: '#055160' } },
 };
 export const GEM_IDS = Object.keys(GEMS);
 
@@ -50,6 +51,15 @@ const CUTS = {
       ['4,13.5 7,8 12,14', 'mid'],
       ['7,8 12,2 12,14', 'hi'],
       ['12,8.5 14.6,12 13.4,16.4 10.6,16.4 9.4,12', 'hi'],
+    ],
+  },
+  aquamarine: {
+    outline: '12,2 22,20 2,20',
+    facets: [
+      ['12,2 22,20 16.5,17 12,9', 'mid'],
+      ['22,20 2,20 7.5,17 16.5,17', 'deep'],
+      ['2,20 12,2 12,9 7.5,17', 'base'],
+      ['12,9 16.5,17 7.5,17', 'hi'],
     ],
   },
   emerald: {

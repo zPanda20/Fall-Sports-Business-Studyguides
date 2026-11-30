@@ -13,13 +13,14 @@ const EXPECTED = {
   'strategy-final-exam': { course: 'strategy', start: '2026-12-15T09:30:00+01:00', end: '2026-12-15T11:30:00+01:00' },
   'sport-management-final-exam': { course: 'sport-management', start: '2026-12-16T09:30:00+01:00', end: '2026-12-16T11:30:00+01:00' },
   'time-management-exam': { course: undefined, start: '2026-12-15T16:00:00+01:00', end: '2026-12-15T17:00:00+01:00' },
+  'techway-final-exam': { course: 'techway', start: '2026-12-11T13:00:00+01:00', end: '2026-12-11T15:00:00+01:00' },
   'market-research-final-exam': { course: 'market-research', start: '2026-12-16T13:00:00+01:00', end: '2026-12-16T15:00:00+01:00' },
 };
 
 export default function ({ eq, ok_ }) {
   const exams = DEADLINES.filter((d) => d.gem);
-  eq(exams.length, 5, 'exam schedule: five exams carry a gem');
-  eq(new Set(exams.map((d) => d.gem)).size, 5, 'exam schedule: every exam has a different gemstone');
+  eq(exams.length, 6, 'exam schedule: six exams carry a gem');
+  eq(new Set(exams.map((d) => d.gem)).size, 6, 'exam schedule: every exam has a different gemstone');
   for (const [id, want] of Object.entries(EXPECTED)) {
     const d = DEADLINES.find((x) => x.id === id);
     ok_(d, `exam schedule: ${id} exists`);

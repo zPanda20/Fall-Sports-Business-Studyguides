@@ -3774,7 +3774,7 @@ td {
 .due-more { margin-top: 6px; }
 
 /* ---------- the final exam cards: cut gemstones ----------
-   Ruby, sapphire, emerald, amethyst and topaz share one design; each gem only sets its own colors below.
+   Ruby, sapphire, emerald, amethyst, topaz and aquamarine share one design; each gem only sets its own colors below.
    The cards stay dark and saturated in both themes so the white text keeps strong contrast, and the
    clock colors are reset for a colored background. The --g-hi, --g-facet, --g-panel, --g-shade, --g-black,
    --g-edge, --g-glow and --g-drop values are bare "r, g, b" triplets so one rule can make every tint. */
@@ -3844,6 +3844,20 @@ td {
   --g-text: #fff8ec; --g-soft: #fff0d6; --g-accent: #ffc266; --g-accent-b: #e8890a; --g-accent-ink: #ffd699; --g-link: #fff0d6;
   --g-pale: #fff0cf; --g-mid: #ffc766; --g-chip: #ffe2ad; --g-dark: #451e00;
 }
+/* aquamarine: a deep sea teal, kept dark enough for white text */
+.due-item.gem-aquamarine {
+  --g-1: #0a8d9e; --g-2: #07707f; --g-3: #054c58; --g-4: #033641;
+  --g-hi: 110, 235, 245;
+  --g-facet: 190, 248, 252;
+  --g-panel: 2, 40, 50;
+  --g-shade: 0, 32, 42;
+  --g-black: 0, 20, 28;
+  --g-edge: 150, 240, 248;
+  --g-glow: 40, 205, 222;
+  --g-drop: 5, 100, 115;
+  --g-text: #f1feff; --g-soft: #d4f6f9; --g-accent: #5ee3ee; --g-accent-b: #14b3c4; --g-accent-ink: #a2f1f7; --g-link: #dcfbfd;
+  --g-pale: #def9fc; --g-mid: #86e9f1; --g-chip: #b5f3f8; --g-dark: #033641;
+}
 .due-item.gem {
   --ink: var(--g-text);
   --muted: var(--g-soft);
@@ -3889,6 +3903,7 @@ td {
 .due-item.gem-sapphire::before { animation-delay: 4.5s; }
 .due-item.gem-amethyst::before { animation-delay: 6s; }
 .due-item.gem-topaz::before { animation-delay: 7.5s; }
+.due-item.gem-aquamarine::before { animation-delay: 9s; }
 @keyframes gem-glint {
   0%, 62% { transform: translateX(-120%); }
   100% { transform: translateX(120%); }

@@ -189,6 +189,23 @@ export const DEADLINES = [
     note: 'Tuesday 15 December, 16:00 to 17:00, in Classroom 200, 201 and 202. The timetable lists it as an evaluation (class meeting 1 of 1). The format has not been shared yet.',
   },
   {
+    id: 'techway-final-exam',
+    title: 'Final exam: Techway',
+    course: 'Techway',
+    courseId: 'techway',
+    dueAt: '2026-12-11T13:00:00+01:00',
+    endAt: '2026-12-11T15:00:00+01:00',
+    gem: 'aquamarine',
+    note: 'Friday 11 December, 13:00 to 15:00. The timetable lists it as an evaluation (class meeting 15 of 15). The room has not been shown yet.',
+    brief: {
+      points: [
+        { label: 'Question types', text: 'The Techway lesson describes the final as multiple choice with a single answer. The number of questions has not been announced.' },
+        { label: 'What it covers', text: 'Themes such as the CLEAR framework, GDPR by design, configuring assistants, workflows, image prompts, chain-of-thought and adapted communication.' },
+        { label: 'Practice', text: 'The mock exam topic in the Techway course shows the longer written format used for practice.' },
+      ],
+    },
+  },
+  {
     id: 'market-research-final-exam',
     title: 'Final exam: Market Research',
     course: 'Market Research',
