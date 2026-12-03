@@ -1,12 +1,12 @@
 // Daily quiz: the question catalog, the draw (different every day, courses mixed, missed ones return, bookmark focus),
 // and the streak, shield and points rules.
 import { courses } from '../../src/data/index.js';
-import { buildCatalog, dateKey, dayNumber, pickQuestions, seeded, optionOrder, sameSet } from '../../src/lib/dailyPick.js';
+import { buildCatalog, dateKey, dayNumber, pickQuestions, seeded, optionOrder, sameSet, evenShares, normalizeShares, rebalance, allocate, isEven } from '../../src/lib/dailyPick.js';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { getPrefs } from '../../src/companions/prefs.js';
 import { REWARD_FRAMES } from '../../src/companions/assets.js';
-import { RANKS, BADGES, flameFor, art, getDaily, startQuiz, answer, finishQuiz, buy, viewItem, streakNow, todayQuiz, POINTS, MILESTONES, SHOP } from '../../src/lib/daily.js';
+import { RANKS, BADGES, flameFor, art, getDaily, startQuiz, answer, finishQuiz, buy, viewItem, streakNow, todayQuiz, setCourseMix, POINTS, MILESTONES, SHOP } from '../../src/lib/daily.js';
 
 export default function ({ eq, ok_ }) {
   const catalog = buildCatalog();
@@ -68,7 +68,8 @@ export default function ({ eq, ok_ }) {
   {
     const rnd = seeded('missed');
     const missed = {};
-    const pickedMissed = catalog.slice(0, 4).map((i) => i.key);
+    // Spread over four courses: each course only gives its share of the quiz, missed or not.
+    const pickedMissed = examCourses.slice(0, 4).map((id) => catalog.find((i) => i.courseId === id).key);
     for (const k of pickedMissed) missed[k] = { day: 5 };
     const sameDay = pickQuestions({ catalog, size: 10, seen: {}, missed, day: 5, rnd });
     ok_(pickedMissed.every((k) => !sameDay.keys.includes(k)) || sameDay.reviewCount === 0, 'daily: a question missed today is not repeated the same day');
@@ -200,4 +201,63 @@ export default function ({ eq, ok_ }) {
   eq(pointsBeforePat - getDaily().points, SHOP.find((x) => x.id === 'reward-pat').cost, 'daily rewards: and costs its price');
   ok_(!buy('theme-gold') || getDaily().owned['theme-gold'], 'daily: buying a theme unlocks it');
   ok_(getDaily().points >= 0, 'daily: points never go negative');
+
+  // ---- course sliders: the share of the quiz each course gets ----
+  {
+    const ids = examCourses.filter((id) => catalog.some((i) => i.courseId === id));
+    const sum = (o) => ids.reduce((t, id) => t + o[id], 0);
+    const even = evenShares(ids);
+    eq(sum(even), 100, 'sliders: an even split adds up to 100');
+    ok_(isEven(even, ids), 'sliders: the even split is recognised as even');
+    eq(JSON.stringify(normalizeShares(null, ids)), JSON.stringify(even), 'sliders: no saved mix means an even split');
+    eq(JSON.stringify(normalizeShares({ [ids[0]]: 50 }, ids)), JSON.stringify(even), 'sliders: a saved mix that does not cover the courses falls back to even');
+    // Moving one slider keeps the total at 100, and a course at 0 stays at 0.
+    let cur = even;
+    for (const [id, v] of [[ids[0], 60], [ids[1], 0], [ids[2], 33], [ids[3], 100], [ids[0], 10], [ids[4] ?? ids[0], 77]]) {
+      cur = rebalance(cur, id, v, ids);
+      eq(sum(cur), 100, `sliders: after moving ${id} to ${v} the shares still add up to 100`);
+      ok_(ids.every((x) => Number.isInteger(cur[x]) && cur[x] >= 0), 'sliders: shares stay whole numbers, never negative');
+      eq(cur[id], v, `sliders: ${id} lands on the value it was moved to`);
+    }
+    const zeroed = rebalance(rebalance(even, ids[1], 0, ids), ids[0], 40, ids);
+    eq(zeroed[ids[1]], 0, 'sliders: a course at 0% stays at 0% when another slider moves');
+
+    // The draw follows the shares.
+    const countBy = (keys) => Object.fromEntries(ids.map((id) => [id, keys.filter((k) => byKey.get(k).courseId === id).length]));
+    const custom = { ...Object.fromEntries(ids.map((id) => [id, 0])), [ids[0]]: 40, [ids[1]]: 40, [ids[2]]: 20 };
+    for (const size of [5, 10, 15]) {
+      const r = pickQuestions({ catalog, size, seen: {}, missed: {}, day: 3, rnd: seeded(`mix-${size}`), shares: custom });
+      eq(r.keys.length, size, `sliders: a size-${size} quiz with a custom mix still has ${size} questions`);
+      const c = countBy(r.keys);
+      ok_(ids.slice(3).every((id) => c[id] === 0), `sliders: courses at 0% never appear in a size-${size} quiz`);
+    }
+    // Over many days each course gets about its share.
+    const rnd = seeded('long-mix');
+    const totals = Object.fromEntries(ids.map((id) => [id, 0]));
+    const seen = {};
+    const days = 200;
+    for (let day = 1; day <= days; day++) {
+      const r = pickQuestions({ catalog, size: 10, seen, missed: {}, day, rnd, shares: custom });
+      for (const k of r.keys) { seen[k] = day; totals[byKey.get(k).courseId] += 1; }
+    }
+    const all = days * 10;
+    ok_(Math.abs(totals[ids[0]] / all - 0.4) < 0.03, `sliders: a 40% course gets about 40% of questions over time (${(totals[ids[0]] / all * 100).toFixed(1)}%)`);
+    ok_(Math.abs(totals[ids[2]] / all - 0.2) < 0.03, `sliders: a 20% course gets about 20% of questions over time (${(totals[ids[2]] / all * 100).toFixed(1)}%)`);
+    eq(totals[ids[3]], 0, 'sliders: a course at 0% gets no questions over 200 days');
+    // A uneven size works: 3 shares of 5 questions gives whole numbers that add up.
+    const q = allocate(5, { a: 50, b: 30, c: 20 }, { a: 99, b: 99, c: 99 }, seeded('alloc'));
+    eq(q.a + q.b + q.c, 5, 'sliders: allocation always adds up to the quiz size');
+    // A small course cannot give more than it has; the rest goes to the others.
+    const capped = allocate(10, { a: 90, b: 10 }, { a: 3, b: 99 }, seeded('cap'));
+    eq(capped.a, 3, 'sliders: a course gives no more questions than it has');
+    eq(capped.a + capped.b, 10, 'sliders: the rest of the quiz comes from the other courses');
+    // Everything at 0% still gives a quiz (even split) rather than an empty one.
+    const none = pickQuestions({ catalog, size: 5, seen: {}, missed: {}, day: 4, rnd: seeded('none'), shares: Object.fromEntries(ids.map((id) => [id, 0])) });
+    eq(none.keys.length, 5, 'sliders: all courses at 0% falls back to an even quiz');
+    // The saved mix is used by startQuiz.
+    setCourseMix({ ...Object.fromEntries(ids.map((id) => [id, 0])), [ids[1]]: 100 });
+    startQuiz({ size: 10, focusTopicIds: null, mode: 'bonus' });
+    ok_(todayQuiz().items.every((it) => byKey.get(it.key).courseId === ids[1]), 'sliders: the quiz started after saving a 100% mix comes from that course only');
+    setCourseMix(null);
+  }
 }

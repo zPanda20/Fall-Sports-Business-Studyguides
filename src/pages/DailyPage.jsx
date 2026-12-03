@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { getCourse } from '../data/index.js';
 import { useBookmarks } from '../lib/bookmarks.js';
-import { buildCatalog, SIZES } from '../lib/dailyPick.js';
+import { buildCatalog, evenShares, isEven, rebalance, SIZES } from '../lib/dailyPick.js';
 import {
   BADGES, MAX_SHIELDS, POINTS, RANKS, SHOP,
-  answer, art, buy, equip, finishQuiz, flameFor, nextRank, rankFor, startQuiz, streakNow, todayQuiz, useDaily, viewItem, weekStrip,
+  answer, art, buy, courseIds, courseShares, equip, finishQuiz, flameFor, nextRank, rankFor, setCourseMix, startQuiz, streakNow, todayQuiz, useDaily, viewItem, weekStrip,
 } from '../lib/daily.js';
 import { REWARD_KINDS } from '../companions/rewards.js';
 import RewardCorner from '../components/RewardCorner.jsx';
@@ -434,7 +434,52 @@ function StreakCardCompact({ d }) {
   );
 }
 
+// One slider per course: its share of the questions. Moving one slider spreads the rest over the other courses,
+// so the shares always add up to 100%. A course at 0% is left out of the quiz.
+function CourseMix({ size }) {
+  const d = useDaily();
+  const catalog = useMemo(() => buildCatalog(), []);
+  const ids = useMemo(() => courseIds(catalog), [catalog]);
+  const shares = courseShares(d, catalog);
+  const even = isEven(shares, ids);
+  return (
+    <fieldset className="course-mix nm-inset">
+      <legend className="sr-only">How many questions from each course</legend>
+      <div className="course-mix-head">
+        <span>
+          <b>Questions from each course</b>
+          <small>{even ? 'An even split. Drag a slider to change it.' : 'Your own mix. A course at 0% is left out.'}</small>
+        </span>
+        <button type="button" className="text-link" disabled={even} onClick={() => setCourseMix(null)}>Even split</button>
+      </div>
+      {ids.map((id) => {
+        const course = getCourse(id);
+        const pct = shares[id];
+        const about = (size * pct) / 100;
+        return (
+          <div className="course-mix-row" data-course={id} key={id}>
+            <label htmlFor={`mix-${id}`}>{course?.short || id}</label>
+            <input
+              id={`mix-${id}`}
+              type="range"
+              min="0"
+              max="100"
+              step="1"
+              value={pct}
+              aria-valuetext={`${pct} percent`}
+              onChange={(e) => setCourseMix(rebalance(shares, id, Number(e.target.value), ids))}
+            />
+            <span className="course-mix-pct"><b>{pct}%</b><small>{pct === 0 ? 'left out' : `about ${about < 1 ? '< 1' : Math.round(about)} of ${size}`}</small></span>
+          </div>
+        );
+      })}
+    </fieldset>
+  );
+}
+
 function Setup({ size, setSize, focus, setFocus, topicIds, focusCount, courseCount, onStart, label }) {
+  const d = useDaily();
+  const custom = !isEven(courseShares(d), courseIds());
   return (
     <>
       <div className="size-picker" role="group" aria-label="How many questions">
@@ -446,6 +491,7 @@ function Setup({ size, setSize, focus, setFocus, topicIds, focusCount, courseCou
           </button>
         ))}
       </div>
+      <CourseMix size={size} />
       <label className={`focus-toggle nm-inset ${topicIds.length === 0 ? 'off' : ''}`}>
         <input type="checkbox" checked={focus && topicIds.length > 0} disabled={topicIds.length === 0} onChange={(e) => setFocus(e.target.checked)} />
         <span>
@@ -458,7 +504,7 @@ function Setup({ size, setSize, focus, setFocus, topicIds, focusCount, courseCou
         </span>
       </label>
       <button type="button" className="button" onClick={onStart}>{label}</button>
-      <p className="meta">Mixed from {courseCount} courses. Each question shows which course it is from. About a third of a quiz brings back questions you missed on an earlier day.</p>
+      <p className="meta">{custom ? 'Mixed using your course sliders.' : `Mixed from ${courseCount} courses.`} Each question shows which course it is from. About a third of a quiz brings back questions you missed on an earlier day.</p>
     </>
   );
 }

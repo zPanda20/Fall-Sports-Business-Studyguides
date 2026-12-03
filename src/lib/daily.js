@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { emit } from '../companions/events.js';
 import { publicUrl } from '../companions/assets.js';
 import { addReward } from '../companions/rewards.js';
-import { buildCatalog, dateKey, dayNumber, optionOrder, pickQuestions, sameSet } from './dailyPick.js';
+import { buildCatalog, dateKey, dayNumber, normalizeShares, optionOrder, pickQuestions, sameSet } from './dailyPick.js';
 
 // Daily quiz state: today's quiz, streak, points, unlocks. Stored only in this browser, like progress.
 const KEY = 'sbsg:daily:v1';
@@ -77,6 +77,7 @@ const EMPTY = {
   theme: 'theme-classic', burst: 'burst-confetti',
   milestones: {}, badges: {},
   lastSize: 10, lastFocus: false,
+  mix: null, // { courseId: percent } for the course sliders; null = an even split
 };
 
 function load() {
@@ -148,6 +149,15 @@ export function viewItem(item) {
   return { ...q, options: item.order.map((o) => ({ text: q.options[o], orig: o })) };
 }
 
+// The courses in the quiz pool, in course order (the order the sliders show them).
+export const courseIds = (catalog = buildCatalog()) => [...new Set(catalog.map((i) => i.courseId))];
+// The course shares in use right now: the student's sliders, or an even split.
+export const courseShares = (s = state, catalog = buildCatalog()) => normalizeShares(s.mix, courseIds(catalog));
+// Save the course sliders (percent per course, adding up to 100). null puts them back to an even split.
+export function setCourseMix(mix) {
+  commit({ ...state, mix });
+}
+
 // ---- actions ----
 // Start a quiz. mode 'daily' counts for the streak; 'bonus' (only after the daily one) just earns points per answer.
 export function startQuiz({ size, focusTopicIds, mode = 'daily', now = new Date() }) {
@@ -155,7 +165,8 @@ export function startQuiz({ size, focusTopicIds, mode = 'daily', now = new Date(
   const day = dayNumber(date);
   const focus = Boolean(focusTopicIds && focusTopicIds.length);
   const catalog = buildCatalog();
-  const picked = pickQuestions({ catalog, size, focusTopicIds: focus ? focusTopicIds : null, seen: state.seen, missed: state.missed, day });
+  const shares = normalizeShares(state.mix, courseIds(catalog));
+  const picked = pickQuestions({ catalog, size, focusTopicIds: focus ? focusTopicIds : null, seen: state.seen, missed: state.missed, day, shares });
   const byKey = new Map(catalog.map((i) => [i.key, i]));
   const items = picked.keys.map((key) => ({ key, order: optionOrder(byKey.get(key).options.length) }));
   const seen = { ...state.seen };
