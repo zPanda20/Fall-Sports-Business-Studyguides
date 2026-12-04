@@ -3274,6 +3274,10 @@ td {
   box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light);
   resize: vertical;
 }
+.exam-answer .meta.over {
+  color: var(--bad);
+  font-weight: 700;
+}
 .exam-model {
   display: grid;
   gap: 14px;

@@ -112,6 +112,9 @@ function MockMcq({ qs, courseId }) {
 }
 
 const MCQ_MOCK = 15;
+// Market Research mock: the real number of questions is not announced, so these are a guess.
+const MR_MOCK_MCQ = 30;
+const MR_MOCK_OPEN = 3;
 
 // Builds one sitting that follows the announced format.
 function buildMock(bank, mcq) {
@@ -382,6 +385,96 @@ export default function ExamPracticePage() {
               <button type="button" className="button" onClick={() => startOlder()}>New random set</button>
               <button type="button" className="button secondary" onClick={() => { setMode(null); setDrawn(null); }}>Back to the exam menu</button>
             </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // ------------------------------------------------------------------ real question bank (Market Research)
+  // The final exam is drawn from the instructor's bank of 140 questions: multiple choice plus open-ended answers of at most 15 words.
+  if (course.bankExam) {
+    const titles = Object.fromEntries(topicsForCourse(course.id).map((t) => [t.id, t.title]));
+    const mcqs = (course.examBank || []).filter((b) => b.kind === 'mcq');
+    const opens = (course.examBank || []).filter((b) => b.kind === 'short');
+    const take = (list, n) => shuffle(list).slice(0, Math.min(n, list.length));
+    const prep = (list, n) => take(list, n).map((b) => prepItem(b, titles[b.topic] || b.topic));
+
+    function startBank(kind) {
+      if (kind === 'mock') setMock({ kind, qs: prep(mcqs, MR_MOCK_MCQ), opens: take(opens, MR_MOCK_OPEN), id: Date.now() });
+      if (kind === 'mcq') setMock({ kind, qs: prep(mcqs, 20), opens: [], id: Date.now() });
+      if (kind === 'open') setMock({ kind, qs: [], opens: take(opens, MR_MOCK_OPEN + 2), id: Date.now() });
+      setMode(kind);
+    }
+    const leave = () => {
+      setMode(null);
+      setMock(null);
+    };
+
+    return (
+      <div className="stack-lg narrow" data-course={course.id}>
+        <header className="stack">
+          {crumbs}
+          <h1>Exam practice</h1>
+          <p className="lead">Built from the real exam question bank: Wednesday 16 December 2026, 13:00 to 15:00, closed book, no AI.</p>
+        </header>
+
+        {mode === null && (
+          <>
+            <section className="exam-format glass" aria-label="The real exam format">
+              <h2>What the real exam looks like</h2>
+              <ol className="exam-parts">
+                <li><strong>Drawn from a bank of 140 questions.</strong> The instructor will build the final exam from it.</li>
+                <li><strong>Multiple choice.</strong> Choose one answer.</li>
+                <li><strong>Open-ended.</strong> Short written answers of no more than 15 words.</li>
+              </ol>
+              <p className="meta">
+                These are the real questions, word for word. {mcqs.length} multiple-choice and {opens.length} open-ended questions are loaded so far; more are added as they arrive.
+                The number of questions in the exam has not been announced, so the mock uses {MR_MOCK_MCQ} multiple-choice and {MR_MOCK_OPEN} open-ended as a guess.
+                The answers are worked out from the course material, because the screenshots show the questions only.
+              </p>
+            </section>
+            <div className="exam-modes">
+              <button type="button" className="exam-mode nm irid" onClick={() => startBank('mock')}>
+                <Icon name="dice" size={22} />
+                <b>Full mock exam</b>
+                <span>{Math.min(MR_MOCK_MCQ, mcqs.length)} multiple choice and {Math.min(MR_MOCK_OPEN, opens.length)} open-ended, with the 2-hour clock.</span>
+              </button>
+              <button type="button" className="exam-mode nm irid" onClick={() => startBank('mcq')}>
+                <Icon name="practice" size={22} />
+                <b>Multiple choice ({mcqs.length})</b>
+                <span>20 random questions from the bank. No clock.</span>
+              </button>
+              <button type="button" className="exam-mode nm irid" onClick={() => startBank('open')}>
+                <Icon name="practice" size={22} />
+                <b>Open-ended ({opens.length})</b>
+                <span>Write a 15-word answer, then compare with the model answer.</span>
+              </button>
+            </div>
+          </>
+        )}
+
+        {mock && ['mock', 'mcq', 'open'].includes(mode) && (
+          <>
+            {mock.qs.length > 0 && (
+              <McqSitting key={mock.id} qs={mock.qs} clock={mode === 'mock'} minutes={120} onNew={() => startBank(mode)} onBack={leave} />
+            )}
+            {mock.opens.length > 0 && (
+              <>
+                {mode === 'mock' && <h2>Open-ended questions</h2>}
+                <div className="stack">
+                  {mock.opens.map((q, i) => (
+                    <ExamQuestion key={q.id} q={q} qid={`bank:${q.id}`} heading={`${i + 1} of ${mock.opens.length} · ${titles[q.topic] || q.topic}`} />
+                  ))}
+                </div>
+              </>
+            )}
+            {mock.qs.length === 0 && (
+              <div className="row">
+                <button type="button" className="button" onClick={() => startBank(mode)}>New random set</button>
+                <button type="button" className="button secondary" onClick={leave}>Back to the exam menu</button>
+              </div>
+            )}
           </>
         )}
       </div>

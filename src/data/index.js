@@ -8,6 +8,7 @@ import { quantitativeOverviewTopic } from './market-research/quantitative-overvi
 import { samplingTopic } from './market-research/sampling.js';
 import { questionnaireDesignTopic } from './market-research/questionnaire-design.js';
 import { groupProjectTopic } from './market-research/group-project.js';
+import { examBank as marketResearchExamBank } from './market-research/exam-bank.js';
 import { governanceLevelsTopic } from './sport-governance/governance-levels.js';
 import { systemicGovernanceStakeholdersTopic } from './sport-governance/systemic-governance-stakeholders.js';
 import { olympicVsNonOlympicTopic } from './sport-governance/olympic-vs-non-olympic.js';
@@ -292,6 +293,10 @@ export const courses = [
     universe: 'harbor',
     tag: 'Sessions 1\u20138 and project ready',
     syllabusDate: '15 September 2026',
+    // The final exam is drawn from the instructor's 140-question bank. The questions collected so far live in
+    // market-research/exam-bank.js, word for word. The daily quiz and the mock exam use only that bank.
+    bankExam: true,
+    examBank: marketResearchExamBank,
     title: 'Market Research',
     short: 'Market Research',
     blurb:

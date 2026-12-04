@@ -50,6 +50,8 @@ export function buildCatalog() {
     const ts = topics.filter((t) => t.course === c.id);
     const titleOf = Object.fromEntries(ts.map((t) => [t.id, t.title]));
     for (const t of ts) {
+      // Market Research: the daily quiz uses only the real exam bank, not the topic practice questions.
+      if (c.bankExam) break;
       for (const q of t.questions || []) {
         if (q.type !== 'mcq' || !Array.isArray(q.options) || q.options.length < 2) continue;
         items.push({
@@ -58,7 +60,7 @@ export function buildCatalog() {
         });
       }
     }
-    // Exam-style bank (Business Strategy): single answer and "choose ALL correct answers" questions.
+    // Exam-style bank (Business Strategy, Market Research): single answer and "choose ALL correct answers" questions. Open-ended items have no options and are skipped.
     for (const b of c.examBank || []) {
       if (!Array.isArray(b.options) || !Array.isArray(b.answers) || !titleOf[b.topic]) continue;
       items.push({

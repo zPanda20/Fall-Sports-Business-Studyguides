@@ -12,6 +12,7 @@ export function ExamQuestion({ q, qid, heading, note }) {
   const [shown, setShown] = useState(false);
   const [ticked, setTicked] = useState(() => new Set());
 
+  const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const got = ticked.size;
   const of = q.marking.length;
 
@@ -32,9 +33,15 @@ export function ExamQuestion({ q, qid, heading, note }) {
       </div>
       <p className="question"><Rich text={q.q} /></p>
       {note && <p className="meta">{note}</p>}
+      {q.maxWords && <p className="meta"><strong>Answer in no more than {q.maxWords} words.</strong></p>}
       <label className="exam-answer">
         <span>Your answer (optional, stays on this screen)</span>
-        <textarea rows={6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write it as you would in the exam…" />
+        <textarea rows={q.maxWords ? 3 : 6} value={text} onChange={(e) => setText(e.target.value)} placeholder="Write it as you would in the exam…" />
+        {q.maxWords && (
+          <span className={`meta${words > q.maxWords ? ' over' : ''}`} aria-live="polite">
+            {words} of {q.maxWords} words{words > q.maxWords ? ': over the limit' : ''}
+          </span>
+        )}
       </label>
       {!shown ? (
         <button type="button" className="button secondary fit irid" onClick={() => setShown(true)}>Show model answer and marking points</button>
