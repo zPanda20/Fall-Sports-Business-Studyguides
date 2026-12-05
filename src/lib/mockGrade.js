@@ -4,17 +4,24 @@
 //   Question 1: '1:e:<item>' (rows of an entry), '1:t:<item>' (type), '1:f:<item>' (effects), '1:D', '1:E'
 //   Question 2: '2:perUnit', '2:waCogs', '2:waEnd', '2:lifoCogs', '2:lifoEnd', '2:fifoCogs', '2:fifoEnd', '2:gp'
 //   Question 3: '3:tx:<index>' (rows of an entry), '3:sh:<class><Field>', '3:eq:<line>'
+//   Question 4: '4:c:<item>' (cash flow class), '4:a:<row>' (Add or Subtract), '4:gl', '4:op', '4:inv', '4:fin', '4:cash'
+//   Question 5: '5:f:<event>' (six effects), '5:ni', '5:liab', '5:eq', '5:assets'
+//   Question 6: '6:t:<index>' (T or P), '6:e:<index>' (rows of a closing entry), '6:is', '6:re', '6:pc', '6:wc'
 // An entry is graded as a whole (one point). Every other box is one point, except an effects row, which is one point
 // when all six effects are right.
 import { NONE, EFFECT_COLUMNS } from '../data/accounting/mock-exams.js';
 
 export const ROWS_PER_ENTRY = { 1: 2, 3: 3 };
 
+// Amounts are typed as plain numbers. A leading minus sign, a typographic minus or brackets all mean a negative number.
 export const parseAmount = (v) => {
-  const s = String(v ?? '').replace(/[$,\s]/g, '');
+  let s = String(v ?? '').replace(/[$,\s]/g, '').replace(/[−–]/g, '-');
+  const bracketed = /^\(.*\)$/.test(s);
+  if (bracketed) s = s.slice(1, -1);
   if (s === '') return 0;
   const n = Number(s);
-  return Number.isFinite(n) ? n : NaN;
+  if (!Number.isFinite(n)) return NaN;
+  return bracketed ? -Math.abs(n) : n;
 };
 
 const isNone = (a) => !a || a === NONE;
@@ -63,7 +70,7 @@ export function solution(q) {
     const a = q.answers;
     for (const k of ['perUnit', 'waCogs', 'waEnd', 'lifoCogs', 'lifoEnd', 'fifoCogs', 'fifoEnd']) out[`2:${k}`] = String(a[k]);
     out['2:gp'] = String(a.gpDiff);
-  } else {
+  } else if (q.kind === 'equity') {
     q.transactions.forEach((t, i) => { out[`3:tx:${i}`] = rowsOf(t.entries, ROWS_PER_ENTRY[3]); });
     const s = q.shareTable;
     for (const [cls, row] of [['pref', s.preferred], ['com', s.common]]) {
@@ -79,6 +86,17 @@ export function solution(q) {
     out['3:eq:paidIn'] = String(e.totalPaidIn);
     out['3:eq:re'] = String(e.retained);
     out['3:eq:total'] = String(e.total);
+  } else if (q.kind === 'cashflow') {
+    q.classify.forEach((it) => { out[`4:c:${it.n}`] = it.answer; });
+    q.adjustments.forEach((r) => { out[`4:a:${r.n}`] = r.answer; });
+    for (const k of ['gl', 'op', 'inv', 'fin', 'cash']) out[`4:${k}`] = String(q.answers[k]);
+  } else if (q.kind === 'effects') {
+    q.events.forEach((e) => { out[`5:f:${e.n}`] = { ...e.effects }; });
+    for (const k of ['ni', 'liab', 'eq', 'assets']) out[`5:${k}`] = String(q.totals[k]);
+  } else if (q.kind === 'closing') {
+    q.classify.forEach((it, i) => { out[`6:t:${i}`] = it.answer; });
+    q.closing.forEach((c, i) => { out[`6:e:${i}`] = rowsOf(c.entries, c.rows); });
+    for (const k of ['is', 're', 'pc', 'wc']) out[`6:${k}`] = String(q.answers[k]);
   }
   return out;
 }
@@ -96,7 +114,7 @@ export function scoreQuestion(q, answers) {
     }
     marks['1:D'] = gradeNumber(answers['1:D'], q.partD.answer);
     marks['1:E'] = gradeNumber(answers['1:E'], q.partE.answer);
-  } else {
+  } else if (q.kind === 'inventory' || q.kind === 'equity') {
     const sol = solution(q);
     for (const key of Object.keys(sol)) {
       if (key.startsWith('3:tx:')) {
@@ -106,6 +124,20 @@ export function scoreQuestion(q, answers) {
         marks[key] = gradeNumber(answers[key], Number(sol[key]), key === '2:perUnit' ? 1 : 0);
       }
     }
+  } else if (q.kind === 'cashflow') {
+    for (const it of q.classify) marks[`4:c:${it.n}`] = answers[`4:c:${it.n}`] === it.answer;
+    for (const r of q.adjustments) marks[`4:a:${r.n}`] = answers[`4:a:${r.n}`] === r.answer;
+    for (const k of ['gl', 'op', 'inv', 'fin', 'cash']) marks[`4:${k}`] = gradeNumber(answers[`4:${k}`], q.answers[k]);
+  } else if (q.kind === 'effects') {
+    for (const e of q.events) {
+      const f = answers[`5:f:${e.n}`] || {};
+      marks[`5:f:${e.n}`] = EFFECT_COLUMNS.every((c) => f[c.key] === e.effects[c.key]);
+    }
+    for (const k of ['ni', 'liab', 'eq', 'assets']) marks[`5:${k}`] = gradeNumber(answers[`5:${k}`], q.totals[k]);
+  } else if (q.kind === 'closing') {
+    q.classify.forEach((it, i) => { marks[`6:t:${i}`] = answers[`6:t:${i}`] === it.answer; });
+    q.closing.forEach((c, i) => { marks[`6:e:${i}`] = gradeEntry(c.entries, answers[`6:e:${i}`]); });
+    for (const k of ['is', 're', 'pc', 'wc']) marks[`6:${k}`] = gradeNumber(answers[`6:${k}`], q.answers[k]);
   }
   const keys = Object.keys(marks);
   return { got: keys.filter((k) => marks[k]).length, of: keys.length, marks };

@@ -1,5 +1,5 @@
 // Accounting mock exams: every version balances, matches hand-worked values (version A), and is marked correctly.
-import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER } from '../../src/data/accounting/mock-exams.js';
+import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER, CF_CLASSES, EFFECT_COLUMNS } from '../../src/data/accounting/mock-exams.js';
 import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
 import { courses } from '../../src/data/index.js';
 import { ENTRY_CLASSES, RECOGNITION } from '../../src/data/accounting/adjusting-concepts.js';
@@ -169,4 +169,112 @@ export default function ({ eq, ok_ }) {
   ok_(!gradeEntry([], [{ account: 'Cash', debit: '5', credit: '' }, { account: '', debit: '', credit: '' }]), 'marking: an entry where none is required is wrong');
   ok_(gradeEntry(item6.entries, [{ account: 'Guest revenue receivable', debit: '$16,500', credit: '' }, { account: 'Guest revenue', debit: '', credit: '16,500' }]), 'marking: dollar signs and commas are tolerated');
   ok_(gradeNumber('7500', 7500) && !gradeNumber('', 0) && !gradeNumber('7,400', 7500), 'marking: numbers are exact and blanks are wrong');
+
+  // ---- questions 4 to 6: every version ----
+  for (const m of mockExams) {
+    const tag = `accounting mock ${m.id}`;
+    eq(m.questions.length, 6, `${tag}: six questions`);
+    eq(m.questions.map((q) => q.kind).join(), 'adjusting,inventory,equity,cashflow,effects,closing', `${tag}: question kinds in order`);
+    const [, , , c4, e5, t6] = m.questions;
+
+    // Question 4: the cash flow statement
+    eq(c4.classify.length, 8, `${tag} Q4: eight items to classify`);
+    for (const cls of CF_CLASSES) ok_(c4.classify.some((it) => it.answer === cls), `${tag} Q4: at least one ${cls} item`);
+    eq(c4.classify.filter((it) => it.answer === 'Noncash').length, 1, `${tag} Q4: exactly one noncash item`);
+    eq(c4.adjustments.length, 7, `${tag} Q4: seven adjustments`);
+    for (const r of c4.adjustments) ok_(['Add', 'Subtract'].includes(r.answer) && r.amount > 0 && r.why, `${tag} Q4: adjustment ${r.n} is explained`);
+    const opCheck = c4.netIncome + c4.adjustments.reduce((s, r) => s + (r.answer === 'Add' ? r.amount : -r.amount), 0);
+    eq(c4.answers.op, opCheck, `${tag} Q4: operating cash flow is net income plus the adjustments`);
+    eq(c4.answers.change, c4.answers.op + c4.answers.inv + c4.answers.fin, `${tag} Q4: change in cash is the three sections added`);
+    eq(c4.answers.cash, c4.beginningCash + c4.answers.change, `${tag} Q4: ending cash is opening cash plus the change`);
+    ok_(c4.answers.cash > 0, `${tag} Q4: ending cash is positive`);
+    ok_(c4.answers.inv < 0, `${tag} Q4: investing is an outflow`);
+    ok_(c4.adjustments[1].label.startsWith(c4.glBox.label.split(' ')[0]), `${tag} Q4: the gain or loss row matches its box`);
+    eq(c4.adjustments[1].answer, c4.glBox.label.startsWith('Loss') ? 'Add' : 'Subtract', `${tag} Q4: a loss is added back and a gain subtracted`);
+    ok_(c4.facts.every((g) => g.lines.length > 0) && c4.text.operating.length && c4.text.cash.length, `${tag} Q4: facts and working are written`);
+
+    // Question 5: events and the accounting equation
+    eq(e5.events.length, 9, `${tag} Q5: nine events`);
+    for (const ev of e5.events) {
+      eq(ev.d.assets, ev.d.liab + ev.eqDelta, `${tag} Q5: event ${ev.n} obeys assets = liabilities + equity`);
+      eq(Object.keys(ev.effects).join(), EFFECT_COLUMNS.map((c) => c.key).join(), `${tag} Q5: event ${ev.n} has all six effects`);
+      ok_(['I', 'D', 'NE'].includes(ev.effects.ni) && ev.idea && ev.mistake && ev.working.length, `${tag} Q5: event ${ev.n} is explained`);
+      eq(ev.effects.ni === 'I' ? 'I' : ev.effects.ni === 'D' ? 'D' : 'NE', ev.effects.rev === 'I' && ev.effects.exp === 'NE' ? 'I' : ev.effects.exp === 'I' && ev.effects.rev === 'NE' ? 'D' : 'NE', `${tag} Q5: event ${ev.n} net income follows revenue and expenses`);
+    }
+    eq(e5.totals.assets, e5.totals.liab + e5.totals.eq, `${tag} Q5: totals obey the accounting equation`);
+    ok_(e5.events.some((ev) => Object.values(ev.effects).every((x) => x === 'NE')), `${tag} Q5: at least one event has no effect at all`);
+
+    // Question 6: closing the books
+    eq(t6.totals.debits, t6.totals.credits, `${tag} Q6: the adjusted trial balance balances`);
+    eq(t6.closing.length, 4, `${tag} Q6: four closing entries`);
+    for (const c of t6.closing) {
+      eq(c.entries.reduce((s, e) => s + e.debit, 0), c.entries.reduce((s, e) => s + e.credit, 0), `${tag} Q6: "${c.short}" balances`);
+      for (const e of c.entries) ok_(t6.accountList.includes(e.account), `${tag} Q6: "${e.account}" is in the account list`);
+      const debits = c.entries.filter((e) => e.debit > 0).map((e) => e.account);
+      const credits = c.entries.filter((e) => e.credit > 0).map((e) => e.account);
+      eq(debits.join('|'), [...debits].sort((x, y) => x.localeCompare(y)).join('|'), `${tag} Q6: "${c.short}" debits are alphabetical`);
+      eq(credits.join('|'), [...credits].sort((x, y) => x.localeCompare(y)).join('|'), `${tag} Q6: "${c.short}" credits are alphabetical`);
+      ok_(c.entries.findIndex((e) => e.credit > 0) >= debits.length, `${tag} Q6: "${c.short}" lists debits first`);
+      ok_(c.dealer.length === c.entries.length && c.dealer.every((l, i) => l.endsWith(c.entries[i].debit > 0 ? 'So: Debit.' : 'So: Credit.')), `${tag} Q6: "${c.short}" DEALER lines name the side used`);
+    }
+    const f = t6.figures;
+    eq(f.totalRev - f.totalExp, f.ni, `${tag} Q6: net income`);
+    ok_(f.ni > 0, `${tag} Q6: the gym makes a profit`);
+    eq(t6.closing[2].entries[0].debit, f.ni, `${tag} Q6: Income summary is closed for net income`);
+    eq(f.reAfter, f.reBefore + f.ni - f.div, `${tag} Q6: retained earnings roll forward`);
+    eq(t6.tb.filter((r) => r.debit && !['Dividends'].includes(r.name)).length > 0, true, `${tag} Q6: the trial balance has debit balances`);
+    const credits = t6.tb.filter((r) => r.credit).map((r) => r.name);
+    ok_(credits.includes('Accumulated depreciation - equipment') && credits.includes('Retained earnings'), `${tag} Q6: contra account and retained earnings are listed`);
+    eq(t6.answers.pc, f.postDebits, `${tag} Q6: post-closing debits are the assets`);
+    ok_(f.postDebits > f.currentAssets, `${tag} Q6: some assets are non-current`);
+    eq(t6.answers.wc, f.currentAssets - f.currentLiab, `${tag} Q6: working capital`);
+    eq(t6.classify.length, 10, `${tag} Q6: ten accounts to classify`);
+    ok_(t6.classify.some((c) => c.name === 'Income summary' && c.answer === 'T') && t6.classify.some((c) => c.name === 'Dividends' && c.answer === 'T') && t6.classify.some((c) => c.name === 'Retained earnings' && c.answer === 'P'), `${tag} Q6: the tricky accounts are classified`);
+
+    // marking: wrong answers lose exactly their own point
+    const sol = solution(c4);
+    ok_(scoreQuestion(c4, { ...sol, '4:op': String(c4.answers.op + 1) }).got === scoreQuestion(c4, sol).got - 1, `${tag} Q4: a wrong operating number loses one mark`);
+    ok_(scoreQuestion(c4, { ...sol, '4:inv': String(Math.abs(c4.answers.inv)) }).got === scoreQuestion(c4, sol).got - 1, `${tag} Q4: an outflow typed as a positive number is wrong`);
+    ok_(scoreQuestion(c4, { ...sol, '4:inv': `(${Math.abs(c4.answers.inv)})` }).got === scoreQuestion(c4, sol).got, `${tag} Q4: brackets mean a negative number`);
+    const s5 = solution(e5);
+    ok_(scoreQuestion(e5, { ...s5, '5:f:1': { ...s5['5:f:1'], ni: 'NE', rev: 'I' } }).got <= scoreQuestion(e5, s5).got, `${tag} Q5: a wrong effects row is not marked right`);
+    const s6 = solution(t6);
+    ok_(scoreQuestion(t6, { ...s6, '6:e:1': s6['6:e:1'].map((r) => ({ ...r, debit: '', credit: '' })) }).got === scoreQuestion(t6, s6).got - 1, `${tag} Q6: an empty closing entry loses one mark`);
+    ok_(scoreQuestion(t6, { ...s6, '6:t:0': t6.classify[0].answer === 'T' ? 'P' : 'T' }).got === scoreQuestion(t6, s6).got - 1, `${tag} Q6: a wrong T or P loses one mark`);
+  }
+
+  // ---- Version A, pinned to the questions Luke approved ----
+  {
+    const [, , , c4, e5, t6] = getMock('A').questions;
+    eq(c4.answers.gl, 8000, 'A Q4: loss on sale = 30,000 − 22,000');
+    eq(c4.answers.op, 180000, 'A Q4: operating = 142,000 + 46,000 + 8,000 − 18,000 + 3,000 + 9,000 − 14,000 + 4,000');
+    eq(c4.answers.inv, -98000, 'A Q4: investing = −120,000 + 22,000');
+    eq(c4.answers.fin, 45000, 'A Q4: financing = 60,000 − 25,000 + 50,000 − 40,000');
+    eq(c4.answers.change, 127000, 'A Q4: net change in cash');
+    eq(c4.answers.cash, 213000, 'A Q4: ending cash = 86,000 + 127,000');
+    eq(c4.classify.map((i) => i.answer).join(), 'Operating,Investing,Investing,Financing,Noncash,Financing,Financing,Operating', 'A Q4: classification answers');
+    eq(c4.adjustments.map((r) => r.answer).join(), 'Add,Add,Subtract,Add,Add,Subtract,Add', 'A Q4: add or subtract answers');
+    const table = e5.events.map((ev) => EFFECT_COLUMNS.map((c) => ev.effects[c.key]).join(' ')).join('\n');
+    eq(table, [
+      'NE NE NE I I NE', 'I NE I NE D I', 'NE NE NE I I NE', 'NE NE NE NE NE NE', 'NE I D NE I D',
+      'NE NE NE NE NE NE', 'NE NE NE D NE D', 'NE I D D NE D', 'NE NE NE D D NE',
+    ].join('\n'), 'A Q5: the nine effect rows');
+    eq(e5.totals.ni, -400, 'A Q5: net income change = 3,000 − 900 − 2,500');
+    eq(e5.totals.liab, 59900, 'A Q5: liabilities change');
+    eq(e5.totals.eq, -4400, 'A Q5: owners’ equity change = −400 − 4,000');
+    eq(e5.totals.assets, 55500, 'A Q5: assets change');
+    eq(t6.figures.totalRev, 142000, 'A Q6: total revenue');
+    eq(t6.figures.totalExp, 118000, 'A Q6: total expenses');
+    eq(t6.totals.debits, 359000, 'A Q6: trial balance total');
+    eq(t6.answers.is, 24000, 'A Q6: Income summary balance');
+    eq(t6.answers.re, 47000, 'A Q6: retained earnings = 35,000 + 24,000 − 12,000');
+    eq(t6.answers.pc, 229000, 'A Q6: post-closing debits');
+    eq(t6.answers.wc, 42000, 'A Q6: working capital = 79,000 − 37,000');
+    eq(t6.classify.map((c) => c.answer).join(''), 'TPPTPTTPPT', 'A Q6: T or P answers');
+    eq(t6.closing[1].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Income summary:118000|Depreciation expense:15000|Insurance expense:6000|Rent expense:30000|Salaries expense:64000|Supplies expense:3000', 'A Q6: the expense closing entry');
+  }
+  // other versions: the direction of the gain, the negative change in cash, and the net-income figures
+  eq(getMock('B').questions[3].glBox.label, 'Gain on sale of equipment', 'B Q4: the sale makes a gain');
+  eq(getMock('D').questions[3].answers.change, -10000, 'D Q4: cash falls over the year');
+  eq(getMock('D').questions[5].answers.wc, 39000, 'D Q6: working capital');
 }

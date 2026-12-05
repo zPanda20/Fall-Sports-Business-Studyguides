@@ -91,3 +91,35 @@ export function DealerBox({ lines }) {
     </div>
   );
 }
+
+// An adjusted trial balance as a table: account, debit, credit, then the totals.
+export function TrialBalanceTable({ tb, totals }) {
+  const f = (n) => n.toLocaleString('en-US');
+  return (
+    <div className="mock-scroll">
+      <table className="mock-data-table mock-tb-table">
+        <thead>
+          <tr>
+            <th scope="col">Account</th>
+            <th scope="col">Debit ($)</th>
+            <th scope="col">Credit ($)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tb.map((r) => (
+            <tr key={r.name}>
+              <th scope="row">{r.name}</th>
+              <td>{r.debit ? f(r.debit) : ''}</td>
+              <td>{r.credit ? f(r.credit) : ''}</td>
+            </tr>
+          ))}
+          <tr className="total">
+            <th scope="row">Totals</th>
+            <td>{f(totals.debits)}</td>
+            <td>{f(totals.credits)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  );
+}

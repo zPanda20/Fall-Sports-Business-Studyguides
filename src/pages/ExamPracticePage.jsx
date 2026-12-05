@@ -265,7 +265,7 @@ function MockSets({ course, crumbs, pool }) {
       <header className="stack">
         {crumbs}
         <h1>Exam practice</h1>
-        <p className="lead">Mock exams in the style of the real one: three long questions with journal entries, calculations and a financial statement section. Individual, closed book, on a computer.</p>
+        <p className="lead">Mock exams in the style of the real one: six long questions with journal entries, calculations, a cash flow statement and financial statement effects. Individual, closed book, on a computer.</p>
       </header>
 
       {mode === null && (
@@ -276,8 +276,11 @@ function MockSets({ course, crumbs, pool }) {
               <li><strong>Question 1. Adjusting entries.</strong> Nine December adjusting entries, the type of each, its effect on the financial statements, a year of loan interest and a building book value.</li>
               <li><strong>Question 2. Inventory.</strong> Cost of goods sold and ending inventory under weighted average, LIFO and FIFO, and the gross profit difference.</li>
               <li><strong>Question 3. Stock and equity.</strong> Journal entries for issuing stock and paying a dividend, the closing entries, and the stockholders’ equity section.</li>
+              <li><strong>Question 4. Cash flow statement.</strong> Classify cash flows, adjust net income to operating cash flow (indirect method), and find investing, financing and ending cash.</li>
+              <li><strong>Question 5. Effects of events.</strong> How nine events change revenue, expenses, net income, assets, liabilities and owners’ equity, and the totals.</li>
+              <li><strong>Question 6. Closing the books.</strong> Temporary and permanent accounts, the four closing entries, retained earnings, the post-closing trial balance and working capital.</li>
             </ol>
-            <p className="meta">Version A is the mock exam as given. Versions B, C and D keep the same layout with new companies and new numbers. Marks here are practice marks, since the real marks per part have not been announced.</p>
+            <p className="meta">Questions 1 to 3 in Version A are the mock exam as given, and Questions 4 to 6 add the cash flow statement, the effects of events and the closing process at the same level. Versions B, C and D keep the same layout with new companies and new numbers. The account lists and adjustment types stay one tap away on every question. Marks here are practice marks, since the real marks per part have not been announced.</p>
           </section>
           <div className="exam-modes">
             <button type="button" className="exam-mode nm irid featured" onClick={() => { setVer('A'); setMode('guided'); }}>

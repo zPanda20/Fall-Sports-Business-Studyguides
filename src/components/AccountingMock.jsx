@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ADJ_TYPES, EFFECT_COLUMNS, NONE, money } from '../data/accounting/mock-exams.js';
+import { ADJ_TYPES, CF_CLASSES, CF_CLASS_LABEL, EFFECT_COLUMNS, NONE, TP_LABEL, money } from '../data/accounting/mock-exams.js';
 import { ROWS_PER_ENTRY, scoreQuestion } from '../lib/mockGrade.js';
 import { recordExam } from '../lib/progress.js';
-import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
+import { EntryTable, Explain, EffectChips, DealerBox, TrialBalanceTable } from './MockExplain.jsx';
+import MockReference from './MockReference.jsx';
 
 const KEY = (id) => `sbsg:accmock:v1:${id}`;
 const blankRows = (n) => Array.from({ length: n }, () => ({ account: '', debit: '', credit: '' }));
@@ -401,6 +402,336 @@ function Worked3({ q }) {
   );
 }
 
+
+// ---------------------------------------------------------------------------------------- question 4
+function Question4({ q, answers, set, locked, marks }) {
+  const a = q.answers;
+  const box = (id, label, correct) => <NumberBox key={id} id={id} label={label} answers={answers} set={set} locked={locked} mark={marks[id]} correct={correct} />;
+  return (
+    <>
+      {q.intro.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      <div className="mock-facts">
+        {q.facts.map((g) => (
+          <section key={g.title}>
+            <h4>{g.title}</h4>
+            <ul className="mock-working">
+              {g.lines.map((l, i) => (
+                <li key={i}>{l}</li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      <section className="mock-part" aria-label="Part A">
+        <h3>A. Classifying cash flows</h3>
+        <p className="meta">For each item, choose Operating, Investing, Financing, or Noncash (disclosed, not in the body of the statement).</p>
+        <div className="mock-grid2">
+          {q.classify.map((it) => {
+            const id = `4:c:${it.n}`;
+            const ok = marks[id];
+            return (
+              <label key={it.n} className={`mock-field${locked ? (ok ? ' ok' : ' bad') : ''}`}>
+                <span><b>{it.n}.</b> {it.text}</span>
+                <select value={answers[id] || ''} disabled={locked} onChange={(e) => set(id, e.target.value)}>
+                  <option value="">Choose a class</option>
+                  {CF_CLASSES.map((c) => (
+                    <option key={c} value={c}>{CF_CLASS_LABEL[c]}</option>
+                  ))}
+                </select>
+                {locked && !ok && <span className="mock-correct-inline">Correct: {CF_CLASS_LABEL[it.answer]}</span>}
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mock-part" aria-label="Part B">
+        <h3>B. Operating activities (indirect method)</h3>
+        <p className="meta">Starting from net income, choose Add or Subtract for each adjustment to reach net cash from operating activities.</p>
+        <div className="mock-grid2">
+          {q.adjustments.map((r) => {
+            const id = `4:a:${r.n}`;
+            const ok = marks[id];
+            return (
+              <label key={r.n} className={`mock-field${locked ? (ok ? ' ok' : ' bad') : ''}`}>
+                <span><b>{r.n}.</b> {r.label}</span>
+                <select value={answers[id] || ''} disabled={locked} onChange={(e) => set(id, e.target.value)}>
+                  <option value="">Add or Subtract</option>
+                  <option value="Add">Add</option>
+                  <option value="Subtract">Subtract</option>
+                </select>
+                {locked && !ok && <span className="mock-correct-inline">Correct: {r.answer}</span>}
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mock-part" aria-label="Part C">
+        <h3>C. Amounts</h3>
+        <p className="meta">Enter whole dollars, without currency symbols or thousands separators. Enter a cash outflow as a negative number.</p>
+        <div className="mock-grid2">
+          {box('4:gl', q.glBox.label, a.gl)}
+          {box('4:op', 'Net cash from operating activities', a.op)}
+          {box('4:inv', 'Net cash from investing activities', a.inv)}
+          {box('4:fin', 'Net cash from financing activities', a.fin)}
+          {box('4:cash', 'Cash at December 31, 2026', a.cash)}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Worked4({ q }) {
+  return (
+    <div className="stack">
+      <details className="mock-worked">
+        <summary>Part A: classifying cash flows</summary>
+        <Explain>
+          <ul className="mock-working">
+            {q.classify.map((it) => (
+              <li key={it.n}><b>{it.n}. {it.text}: {CF_CLASS_LABEL[it.answer].split(' (')[0]}.</b> {it.why}</li>
+            ))}
+          </ul>
+        </Explain>
+      </details>
+      <details className="mock-worked">
+        <summary>Part B: adding back and subtracting</summary>
+        <Explain>
+          <p>Net income is built on accrual accounting. To turn it into cash, undo every item where the income statement and the cash moved differently.</p>
+          <ul className="mock-working">
+            {q.adjustments.map((r) => (
+              <li key={r.n}><b>{r.label}: {r.answer}.</b> {r.why}</li>
+            ))}
+          </ul>
+        </Explain>
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: {q.glBox.label.toLowerCase()} and operating cash flow</summary>
+        <Explain working={[...q.glBox.working, ...q.text.operating]} mistake="Starting from the wrong number. The indirect method always starts from net income, not from revenue." />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: investing activities</summary>
+        <Explain working={q.text.investing} mistake="Using the book value of the equipment sold. Use the cash that actually came in." />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: financing activities</summary>
+        <Explain working={q.text.financing} mistake="Including the noncash event. If no cash moved, it is only disclosed in a note." />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: cash at December 31, 2026</summary>
+        <Explain working={q.text.cash} mistake="Forgetting the opening cash. The three sections give the change in cash, not the ending balance." />
+      </details>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------- question 5
+function Question5({ q, answers, set, locked, marks }) {
+  const effectsOptions = ['I', 'D', 'NE'];
+  const box = (id, label, correct) => <NumberBox key={id} id={id} label={label} answers={answers} set={set} locked={locked} mark={marks[id]} correct={correct} />;
+  return (
+    <>
+      {q.intro.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      <ol className="mock-events">
+        {q.events.map((e) => (
+          <li key={e.n}>{e.text}</li>
+        ))}
+      </ol>
+      <section className="mock-part" aria-label="Part A">
+        <h3>A. Financial statement effects</h3>
+        <p className="meta">For each event, indicate how it affects total revenue, total expenses, net income, assets, liabilities and owners’ equity. I = increase, D = decrease, NE = no effect.</p>
+        <div className="mock-scroll">
+          <table className="mock-effects-table">
+            <thead>
+              <tr>
+                <th scope="col">Event</th>
+                {EFFECT_COLUMNS.map((c) => (
+                  <th key={c.key} scope="col">{c.label}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {q.events.map((ev) => {
+                const id = `5:f:${ev.n}`;
+                const ok = marks[id];
+                const cur = answers[id] || {};
+                return (
+                  <tr key={ev.n} className={locked ? (ok ? 'ok' : 'bad') : ''}>
+                    <th scope="row">{ev.n}</th>
+                    {EFFECT_COLUMNS.map((c) => (
+                      <td key={c.key}>
+                        <select aria-label={`Event ${ev.n}, ${c.label}`} value={cur[c.key] || ''} disabled={locked} onChange={(e) => set(id, { ...cur, [c.key]: e.target.value })}>
+                          <option value="">–</option>
+                          {effectsOptions.map((o) => (
+                            <option key={o} value={o}>{o}</option>
+                          ))}
+                        </select>
+                        {locked && !ok && cur[c.key] !== ev.effects[c.key] && <span className="mock-cell-fix">{ev.effects[c.key]}</span>}
+                      </td>
+                    ))}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <section className="mock-part" aria-label="Part B">
+        <h3>B. Totals for all nine events</h3>
+        <p className="meta">Enter whole dollars, without currency symbols or thousands separators. Enter a decrease as a negative number.</p>
+        <div className="mock-grid2">
+          {box('5:ni', 'Change in net income', q.totals.ni)}
+          {box('5:liab', 'Change in liabilities', q.totals.liab)}
+          {box('5:eq', 'Change in owners’ equity', q.totals.eq)}
+          {box('5:assets', 'Change in total assets', q.totals.assets)}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Worked5({ q }) {
+  return (
+    <div className="stack">
+      {q.events.map((e) => (
+        <details key={e.n} className="mock-worked">
+          <summary>Event {e.n}: {e.text.length > 70 ? `${e.text.slice(0, 67).trim()}…` : e.text}</summary>
+          <Explain idea={e.idea} working={e.working} mistake={e.mistake}>
+            <EffectChips effects={e.effects} />
+          </Explain>
+        </details>
+      ))}
+      <details className="mock-worked">
+        <summary>Part B: net income and liabilities</summary>
+        <Explain working={[...q.text.ni, ...q.text.liab]} />
+      </details>
+      <details className="mock-worked">
+        <summary>Part B: owners’ equity and total assets</summary>
+        <Explain working={[...q.text.eq, ...q.text.assets]} />
+      </details>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------------------- question 6
+function Question6({ q, answers, set, locked, marks }) {
+  const a = q.answers;
+  const box = (id, label, correct) => <NumberBox key={id} id={id} label={label} answers={answers} set={set} locked={locked} mark={marks[id]} correct={correct} />;
+  return (
+    <>
+      {q.intro.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      <TrialBalanceTable tb={q.tb} totals={q.totals} />
+
+      <section className="mock-part" aria-label="Part A">
+        <h3>A. Temporary or permanent</h3>
+        <p className="meta">For each account, choose T (temporary) or P (permanent).</p>
+        <div className="mock-grid2">
+          {q.classify.map((it, i) => {
+            const id = `6:t:${i}`;
+            const ok = marks[id];
+            return (
+              <label key={it.name} className={`mock-field${locked ? (ok ? ' ok' : ' bad') : ''}`}>
+                <span><b>{it.n}.</b> {it.name}</span>
+                <select value={answers[id] || ''} disabled={locked} onChange={(e) => set(id, e.target.value)}>
+                  <option value="">T or P</option>
+                  <option value="T">{TP_LABEL.T}</option>
+                  <option value="P">{TP_LABEL.P}</option>
+                </select>
+                {locked && !ok && <span className="mock-correct-inline">Correct: {TP_LABEL[it.answer]}</span>}
+              </label>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="mock-part" aria-label="Part B">
+        <h3>B. Closing entries</h3>
+        <p className="meta">Prepare the four closing entries at December 31, 2026, in this order: the revenue accounts, the expense accounts, Income summary, and Dividends. Enter debits first, and list accounts alphabetically within the debits and within the credits. Enter amounts without currency symbols or thousands separators. The account list is on the last page.</p>
+        <div className="stack">
+          {q.closing.map((c, i) => (
+            <article key={i} className="mock-item nm-inset">
+              <p className="mock-item-text"><b>Closing entry {i + 1}.</b> {c.label}</p>
+              <EntryInput
+                id={`6:e:${i}`}
+                count={c.rows}
+                accounts={q.accountList}
+                answers={answers}
+                set={set}
+                locked={locked}
+                mark={marks[`6:e:${i}`]}
+                expected={c.entries}
+                label={`Closing entry ${i + 1}`}
+              />
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="mock-part" aria-label="Part C">
+        <h3>C. Amounts</h3>
+        <p className="meta">Enter whole dollars, without currency symbols or thousands separators.</p>
+        <div className="mock-grid2">
+          {box('6:is', 'Balance in Income summary after the revenue and expense accounts are closed', a.is)}
+          {box('6:re', 'Retained earnings at December 31, 2026, after closing', a.re)}
+          {box('6:pc', 'Total debits in the post-closing trial balance', a.pc)}
+          {box('6:wc', 'Working capital (current assets minus current liabilities)', a.wc)}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function Worked6({ q }) {
+  return (
+    <div className="stack">
+      <details className="mock-worked">
+        <summary>Part A: temporary or permanent</summary>
+        <Explain>
+          <p>Temporary accounts measure one period and start again at zero. Permanent accounts are balance sheet accounts and carry forward.</p>
+          <ul className="mock-working">
+            {q.classify.map((it) => (
+              <li key={it.n}><b>{it.name}: {TP_LABEL[it.answer].split(': ')[1]}.</b> {it.why}</li>
+            ))}
+          </ul>
+        </Explain>
+      </details>
+      {q.closing.map((c, i) => (
+        <details key={i} className="mock-worked">
+          <summary>Closing entry {i + 1}: {c.short}</summary>
+          <Explain idea={c.idea} working={c.working} mistake={c.mistake}>
+            <EntryTable entries={c.entries} />
+            <DealerBox lines={c.dealer} />
+          </Explain>
+        </details>
+      ))}
+      <details className="mock-worked">
+        <summary>Part C: Income summary balance</summary>
+        <Explain working={q.text.is} />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: retained earnings</summary>
+        <Explain working={q.text.re} mistake="Using net income as the new balance. Retained earnings starts from its January 1 balance, adds net income and subtracts dividends." />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: the post-closing trial balance</summary>
+        <Explain working={q.text.pc} mistake="Adding the temporary accounts back in. After closing, only balance sheet accounts have a balance." />
+      </details>
+      <details className="mock-worked">
+        <summary>Part C: working capital</summary>
+        <Explain working={q.text.wc} mistake="Counting the long-term note payable as current. Only amounts due within a year are current." />
+      </details>
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------------------- the whole sitting
 export default function MockSitting({ exam, clock, onBack, onOther }) {
   const [state, setState] = useState(() => load(exam.id));
@@ -436,16 +767,24 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
         <h2>{exam.label}: {exam.subtitle}</h2>
         <p className="meta">
           {done.length === 0
-            ? 'Work through the three questions, then press “Check” under each one. Your answers are saved on this device, so you can leave and come back.'
+            ? `Work through the ${exam.questions.length} questions, then press “Check” under each one. Your answers are saved on this device, so you can leave and come back. The account lists and adjustment types are always one tap away: use the “Account lists” button at the bottom of the screen.`
             : `Checked ${done.length} of ${exam.questions.length} questions. Score so far: ${got} of ${of} (${Math.round((got / of) * 100)}%).`}
         </p>
       </section>
+
+      <nav className="mock-qnav" aria-label="Jump to a question">
+        {exam.questions.map((q) => (
+          <a key={q.n} href={`#mock-q-${q.n}`} className={checked[q.n] ? 'done' : ''} onClick={(e) => { e.preventDefault(); const el = document.getElementById(`mock-q-${q.n}`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}>
+            Q{q.n}{checked[q.n] ? ' ✓' : ''}
+          </a>
+        ))}
+      </nav>
 
       {exam.questions.map((q) => {
         const locked = !!checked[q.n];
         const sc = scores[q.n - 1];
         return (
-          <article key={q.n} className="mock-q glass" aria-label={`Question ${q.n}`}>
+          <article key={q.n} id={`mock-q-${q.n}`} className="mock-q glass" aria-label={`Question ${q.n}`}>
             <header className="mock-q-head">
               <h2>Question {q.n}. {q.title}</h2>
               {locked && <span className="pill ready">{sc.got} of {sc.of}</span>}
@@ -453,6 +792,9 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
             {q.kind === 'adjusting' && <Question1 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             {q.kind === 'inventory' && <Question2 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             {q.kind === 'equity' && <Question3 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
+            {q.kind === 'cashflow' && <Question4 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
+            {q.kind === 'effects' && <Question5 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
+            {q.kind === 'closing' && <Question6 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             <div className="row">
               <button type="button" className="button" onClick={() => toggleCheck(q.n)}>
                 {locked ? 'Edit my answers' : `Check question ${q.n}`}
@@ -464,6 +806,9 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
                 {q.kind === 'adjusting' && <Worked1 q={q} />}
                 {q.kind === 'inventory' && <Worked2 q={q} />}
                 {q.kind === 'equity' && <Worked3 q={q} />}
+                {q.kind === 'cashflow' && <Worked4 q={q} />}
+                {q.kind === 'effects' && <Worked5 q={q} />}
+                {q.kind === 'closing' && <Worked6 q={q} />}
               </div>
             )}
           </article>
@@ -475,7 +820,8 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
         {onOther && <button type="button" className="button secondary" onClick={onOther}>Another version</button>}
         <button type="button" className="button secondary" onClick={onBack}>Back to the exam menu</button>
       </div>
-      <p className="meta">The marks are practice marks: one point per answer box, one per adjusting entry, and one per row of effects. The real marks have not been announced.</p>
+      <p className="meta">The marks are practice marks: one point per answer box, one per journal entry, and one per row of effects. The real marks have not been announced.</p>
+      <MockReference exam={exam} />
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { DEALER, EFFECT_WHY, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
-import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
+import { CF_CLASS_LABEL, CF_CLASS_MEANING, CF_CLASSES, DEALER, EFFECT_WHY, TP_LABEL, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
+import { EntryTable, Explain, EffectChips, DealerBox, TrialBalanceTable } from './MockExplain.jsx';
 import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../data/accounting/chart-of-accounts.js';
 import { ENTRY_CLASSES, RECOGNITION } from '../data/accounting/adjusting-concepts.js';
+import MockReference from './MockReference.jsx';
 
 // The guided mock exam: the same three questions, taken one small step at a time. Each step shows the question
 // text, says what is going on in plain words, lets you try it on paper, then reveals the answer and the working.
@@ -62,7 +63,7 @@ function RecognitionDiagram() {
 }
 
 function buildSteps(exam) {
-  const [q1, q2, q3] = exam.questions;
+  const [q1, q2, q3, q4, q5, q6] = exam.questions;
   const steps = [];
 
   steps.push({
@@ -79,7 +80,8 @@ function buildSteps(exam) {
           <li><b>Show the answer.</b> You get the entry or number, the working, and the usual slip to avoid.</li>
         </ol>
         <p>Four reference steps come first: the DEALER memory trick, the chart of accounts, why books are adjusted, and the deferral and accrual table. Come back to them any time with the “Jump to” menu.</p>
-        <p>There are three questions: nine adjusting entries (Question 1), inventory under three methods (Question 2), and stock and stockholders’ equity (Question 3). The guided steps use <b>{exam.label}</b>. Use the version picker above to guide a different one.</p>
+        <p>There are six questions: nine adjusting entries (Question 1), inventory under three methods (Question 2), stock and stockholders’ equity (Question 3), the statement of cash flows (Question 4), the effect of events on income, liabilities and equity (Question 5), and closing the books (Question 6). The guided steps use <b>{exam.label}</b>. Use the version picker above to guide a different one.</p>
+        <p>The <b>Account lists</b> button at the bottom of the screen opens the account lists and adjustment types at any time, just as in the timed mock exams.</p>
         <p className="meta">Tip: tick “Show every answer” if you want to read it like a textbook instead of trying each step.</p>
       </>
     ),
@@ -510,13 +512,275 @@ function buildSteps(exam) {
     ),
   });
 
+
+  // ---- Question 4
+  const q4g = `Question 4 · ${q4.title}`;
+  steps.push({
+    key: 'q4-intro',
+    group: q4g,
+    title: 'The statement of cash flows and the indirect method',
+    body: () => (
+      <>
+        {q4.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        {q4.facts.map((g) => (
+          <div key={g.title}>
+            <strong>{g.title}</strong>
+            <ul className="mock-working">
+              {g.lines.map((l, i) => (<li key={i}>{l}</li>))}
+            </ul>
+          </div>
+        ))}
+        <Explain>
+          <p><strong>What the statement shows.</strong> Where the cash came from and where it went, in three sections. Their total is the change in cash for the year.</p>
+          <p className="mock-formula">Change in cash = Operating + Investing + Financing</p>
+          <ul className="mock-working">
+            {CF_CLASSES.map((c) => (<li key={c}><b>{CF_CLASS_LABEL[c].split(' (')[0]}.</b> {CF_CLASS_MEANING[c]}</li>))}
+          </ul>
+          <p><strong>The indirect method.</strong> Net income is worked out with accrual accounting, so it is not cash. To get from net income to operating cash, <b>start with net income and undo the differences</b>: add back expenses that used no cash, then adjust for changes in current items.</p>
+        </Explain>
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q4-a',
+    group: q4g,
+    title: 'Part A: classifying cash flows',
+    body: () => (
+      <>
+        <p className="mock-quote">For each item, choose Operating, Investing, Financing, or Noncash (disclosed, not in the body of the statement).</p>
+        <ol className="mock-steps-list">
+          {q4.classify.map((it) => (<li key={it.n}>{it.text}</li>))}
+        </ol>
+      </>
+    ),
+    idea: 'Ask one question for each item: is it the day-to-day business (operating), a long-lived asset (investing), or lenders and owners (financing)? If no cash moved at all, it is noncash.',
+    reveal: () => (
+      <ul className="mock-working">
+        {q4.classify.map((it) => (<li key={it.n}><b>{it.n}. {it.text}: {CF_CLASS_LABEL[it.answer].split(' (')[0]}.</b> {it.why}</li>))}
+      </ul>
+    ),
+  });
+  steps.push({
+    key: 'q4-b',
+    group: q4g,
+    title: 'Part B: adding back and subtracting',
+    body: () => (
+      <>
+        <p className="mock-quote">Starting from net income, choose Add or Subtract for each adjustment to reach net cash from operating activities.</p>
+        <ol className="mock-steps-list">
+          {q4.adjustments.map((r) => (<li key={r.n}>{r.label}</li>))}
+        </ol>
+      </>
+    ),
+    idea: 'For each adjustment ask: did the income statement count more than the cash did, or less? If net income is higher than the cash that really moved, subtract. If it is lower, add.',
+    reveal: () => (
+      <>
+        <div className="mock-scroll">
+          <table className="mock-data-table">
+            <thead><tr><th scope="col">Adjustment</th><th scope="col">Answer</th><th scope="col">Why</th></tr></thead>
+            <tbody>
+              {q4.adjustments.map((r) => (
+                <tr key={r.n}><th scope="row">{r.label}</th><td><b>{r.answer}</b></td><td>{r.why}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="meta">Memory aid: a current <b>asset</b> that goes up ties up cash (subtract). A current <b>liability</b> that goes up holds cash back (add). Falling balances do the opposite.</p>
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q4-op',
+    group: q4g,
+    title: `Part C: ${q4.glBox.label.toLowerCase()} and operating cash flow`,
+    quote: `Enter the ${q4.glBox.label.toLowerCase()} and the net cash from operating activities.`,
+    idea: 'First find the gain or loss by comparing the cash received with the book value. Then walk from net income to operating cash using the adjustments you just chose.',
+    reveal: () => (
+      <>
+        <p><strong>{q4.glBox.label}: {money(q4.answers.gl)}. Net cash from operating activities: {money(q4.answers.op)}.</strong></p>
+        <Explain working={[...q4.glBox.working, ...q4.text.operating]} mistake="Starting from revenue. The indirect method always starts from net income." />
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q4-invfin',
+    group: q4g,
+    title: 'Part C: investing and financing',
+    quote: 'Enter the net cash from investing activities and the net cash from financing activities. Enter a cash outflow as a negative number.',
+    idea: 'Investing is equipment bought and sold. Financing is borrowing, repaying, stock issued and dividends. Cash going out is negative.',
+    reveal: () => (
+      <>
+        <p><strong>Investing: {money(q4.answers.inv)}. Financing: {money(q4.answers.fin)}.</strong></p>
+        <Explain working={q4.text.investing} mistake="Using the equipment’s book value. Use the cash that came in." />
+        <Explain working={q4.text.financing} mistake="Including the noncash event. If no cash moved, it is only disclosed." />
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q4-cash',
+    group: q4g,
+    title: 'Part C: cash at the end of the year',
+    quote: 'Enter the cash at December 31, 2026.',
+    idea: 'The three sections add up to the change in cash for the year. Add that change to the cash you started with.',
+    reveal: () => (
+      <>
+        <p><strong>Cash at December 31, 2026: {money(q4.answers.cash)}.</strong></p>
+        <Explain working={q4.text.cash} mistake="Reporting the change in cash as the ending balance. You must add it to the opening cash." />
+      </>
+    ),
+  });
+
+  // ---- Question 5
+  const q5g = `Question 5 · ${q5.title}`;
+  steps.push({
+    key: 'q5-intro',
+    group: q5g,
+    title: 'Effects on income, liabilities and equity',
+    body: () => (
+      <>
+        {q5.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        <ol className="mock-events">
+          {q5.events.map((e) => (<li key={e.n}>{e.text}</li>))}
+        </ol>
+        <Explain>
+          <p className="mock-formula">Assets = Liabilities + Owners’ equity</p>
+          <p><strong>Method for every event.</strong> Name the two accounts it touches. Say what kind of account each is (asset, liability, revenue, expense, equity). Then ask what happens to each total.</p>
+          <ul className="mock-working">
+            <li><b>Net income = revenue − expenses.</b> Only revenue and expenses move it.</li>
+            <li><b>Net income flows into owners’ equity.</b> Revenue up means net income up and equity up. An expense means net income down and equity down.</li>
+            <li><b>Stock issued</b> raises equity but is not income. <b>Dividends</b> lower equity but are not an expense.</li>
+            <li><b>Swaps change nothing.</b> If one asset replaces another (cash for equipment, a receivable for cash), every total stays the same, so every answer is NE.</li>
+          </ul>
+        </Explain>
+      </>
+    ),
+  });
+  for (const e of q5.events) {
+    steps.push({
+      key: `q5-${e.n}`,
+      group: q5g,
+      title: `Event ${e.n}: effects`,
+      quote: e.text,
+      idea: e.idea,
+      reveal: () => (
+        <>
+          <Explain working={e.working} />
+          <div className="mock-effects-block">
+            <strong>Financial statement effects</strong>
+            <EffectChips effects={e.effects} />
+          </div>
+          <p className="mock-mistake"><strong>Common slip. </strong>{e.mistake}</p>
+        </>
+      ),
+    });
+  }
+  steps.push({
+    key: 'q5-totals',
+    group: q5g,
+    title: 'Part B: totals for all nine events',
+    quote: 'Enter the change in net income, liabilities, owners’ equity and total assets for the nine events together. Enter a decrease as a negative number.',
+    idea: 'Add up each total across the nine events. Then check your work with the accounting equation: the change in assets must equal the change in liabilities plus the change in equity.',
+    reveal: () => (
+      <>
+        <p><strong>Net income {money(q5.totals.ni)}. Liabilities {money(q5.totals.liab)}. Owners’ equity {money(q5.totals.eq)}. Total assets {money(q5.totals.assets)}.</strong></p>
+        <Explain working={[...q5.text.ni, ...q5.text.liab, ...q5.text.eq, ...q5.text.assets]} mistake="Forgetting that dividends and stock issued change equity without changing net income." />
+      </>
+    ),
+  });
+
+  // ---- Question 6
+  const q6g = `Question 6 · ${q6.title}`;
+  steps.push({
+    key: 'q6-intro',
+    group: q6g,
+    title: 'Completing the cycle: closing the books',
+    body: () => (
+      <>
+        {q6.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        <TrialBalanceTable tb={q6.tb} totals={q6.totals} />
+        <Explain>
+          <p><strong>Why close the books.</strong> Revenue, expenses and dividends measure one year, so each starts again at zero. Closing resets them and moves the year’s result into Retained earnings.</p>
+          <p><strong>Temporary accounts</strong> (revenues, expenses, Dividends and Income summary) are closed. <strong>Permanent accounts</strong> (assets, liabilities, equity) are balance sheet accounts that carry forward.</p>
+          <ol className="mock-steps-list">
+            <li>Close the revenue accounts to Income summary.</li>
+            <li>Close the expense accounts to Income summary.</li>
+            <li>Close Income summary to Retained earnings. The balance is net income.</li>
+            <li>Close Dividends to Retained earnings.</li>
+          </ol>
+          <p>After closing, a <b>post-closing trial balance</b> lists only the permanent accounts.</p>
+        </Explain>
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q6-a',
+    group: q6g,
+    title: 'Part A: temporary or permanent',
+    body: () => (
+      <>
+        <p className="mock-quote">For each account, choose T (temporary) or P (permanent).</p>
+        <ol className="mock-steps-list">
+          {q6.classify.map((it) => (<li key={it.n}>{it.name}</li>))}
+        </ol>
+      </>
+    ),
+    idea: 'Ask: does this account measure one year (temporary), or is it a balance sheet balance that carries forward (permanent)? Dividends and Income summary are the two that catch people out.',
+    reveal: () => (
+      <ul className="mock-working">
+        {q6.classify.map((it) => (<li key={it.n}><b>{it.name}: {TP_LABEL[it.answer]}.</b> {it.why}</li>))}
+      </ul>
+    ),
+  });
+  q6.closing.forEach((c, i) => {
+    steps.push({
+      key: `q6-ce${i}`,
+      group: q6g,
+      title: `Closing entry ${i + 1}: ${c.short.toLowerCase()}`,
+      quote: `${c.label}. Enter debits first, and list accounts alphabetically within the debits and within the credits.`,
+      idea: c.idea,
+      reveal: () => (
+        <>
+          <EntryTable entries={c.entries} date="December 31" />
+          <DealerBox lines={c.dealer} />
+          <Explain working={c.working} mistake={c.mistake} />
+        </>
+      ),
+    });
+  });
+  steps.push({
+    key: 'q6-c1',
+    group: q6g,
+    title: 'Part C: Income summary and retained earnings',
+    quote: 'Enter the balance in Income summary after the revenue and expense accounts are closed, and the retained earnings at December 31, 2026, after closing.',
+    idea: 'Income summary is a scratchpad. After revenue and expenses are closed into it, what is left is net income. Then retained earnings grows by that profit and shrinks by the dividends.',
+    reveal: () => (
+      <>
+        <p><strong>Income summary: {money(q6.answers.is)}. Retained earnings: {money(q6.answers.re)}.</strong></p>
+        <Explain working={[...q6.text.is, ...q6.text.re]} mistake="Using net income as the new balance. Retained earnings starts from its January 1 balance." />
+      </>
+    ),
+  });
+  steps.push({
+    key: 'q6-c2',
+    group: q6g,
+    title: 'Part C: post-closing trial balance and working capital',
+    quote: 'Enter the total debits in the post-closing trial balance and the working capital (current assets minus current liabilities).',
+    idea: 'After closing, only balance sheet accounts remain. Debits are the assets. For working capital, use only the assets and liabilities that will be used up or paid within a year.',
+    reveal: () => (
+      <>
+        <p><strong>Post-closing debits: {money(q6.answers.pc)}. Working capital: {money(q6.answers.wc)}.</strong></p>
+        <Explain working={[...q6.text.pc, ...q6.text.wc]} mistake="Counting the long-term note payable as current." />
+      </>
+    ),
+  });
+
   steps.push({
     key: 'end',
     group: 'Finish',
     title: 'Your exam checklist',
     body: () => (
       <>
-        <p>You have been through every kind of question in this exam. Before the real exam, remember:</p>
+        <p>You have been through every kind of question in these exams. Before the real exam, remember:</p>
         <ul className="mock-working">
           <li><b>Read the date line.</b> “Adjustments through November 30 are posted” means only one month is left to record.</li>
           <li><b>Ask what has happened to the cash and to the work</b> before you pick an account.</li>
@@ -524,6 +788,9 @@ function buildSteps(exam) {
           <li><b>A promise is not an event.</b> A signed agreement with nothing delivered needs no entry.</li>
           <li><b>Lower cost of goods sold means higher gross profit.</b> Use it to check your direction in Question 2.</li>
           <li><b>Stock is credited at par.</b> Everything above par goes to APIC for that class.</li>
+          <li><b>Cash flow: start from net income.</b> Add back expenses that used no cash, then adjust for current assets and liabilities. Investing is long-lived assets, financing is lenders and owners.</li>
+          <li><b>Effects: net income feeds equity.</b> Dividends and stock issued change equity without touching net income. A swap of one asset for another changes nothing.</li>
+          <li><b>Closing: four entries.</b> Revenues, expenses, Income summary, Dividends. Only balance sheet accounts survive.</li>
         </ul>
         <p className="meta">Next: take {exam.label === 'Version A' ? 'Version B' : 'a different version'} as a normal timed mock, with no hints. The numbers change, the method does not.</p>
       </>
@@ -597,6 +864,7 @@ export default function GuidedMock({ exam, versions, onPick, onBack }) {
         )}
       </article>
 
+      <MockReference exam={exam} />
       <div className="row">
         <button type="button" className="button secondary" onClick={() => go(i - 1)} disabled={i === 0}>Back</button>
         {i < steps.length - 1 ? (

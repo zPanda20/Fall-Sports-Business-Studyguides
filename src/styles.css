@@ -5342,3 +5342,161 @@ td.bad {
     transform: rotate(90deg);
   }
 }
+
+/* ---------- mock exams: questions 4 to 6 and the always-available account lists ---------- */
+.mock-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 12px 22px;
+}
+.mock-facts h4 {
+  margin: 0 0 2px;
+}
+.mock-facts section {
+  min-width: 0;
+}
+.mock-events {
+  margin: 0;
+  padding: 0 0 0 1.4rem;
+  display: grid;
+  gap: 6px;
+  font-size: 0.95rem;
+}
+.mock-tb-table tbody th {
+  font-weight: 500;
+}
+.mock-tb-table td {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mock-tb-table thead th:not(:first-child) {
+  text-align: right;
+}
+
+/* jump between the six questions */
+.mock-qnav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 999px;
+  background: var(--nm-bg);
+  box-shadow: 4px 4px 12px var(--nm-dark), -4px -4px 12px var(--nm-light);
+}
+.mock-qnav a {
+  min-width: 2.6rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  text-align: center;
+  font-size: 0.9rem;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--ink);
+}
+.mock-qnav a:hover,
+.mock-qnav a:focus-visible {
+  background: var(--accent-soft, rgba(15, 122, 94, 0.14));
+}
+.mock-qnav a.done {
+  color: var(--accent);
+}
+
+/* the account lists button stays on screen; the panel sits beside the questions instead of covering them */
+.mock-ref-btn {
+  position: fixed;
+  right: 92px;
+  bottom: calc(18px + env(safe-area-inset-bottom));
+  z-index: 45;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--accent);
+  cursor: pointer;
+}
+.mock-ref {
+  position: fixed;
+  right: 12px;
+  bottom: calc(78px + env(safe-area-inset-bottom));
+  z-index: 45;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 10px;
+  width: min(26rem, calc(100vw - 24px));
+  max-height: min(60vh, 34rem);
+  padding: 14px 16px 16px;
+}
+.mock-ref-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.mock-ref-head h3 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.mock-ref-head .button {
+  min-height: 36px;
+  padding: 0 16px;
+  font-size: 0.85rem;
+}
+.mock-ref-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.mock-ref-tabs button {
+  min-width: 2.8rem;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 650;
+  color: var(--ink);
+  background: var(--nm-bg);
+  box-shadow: 2px 2px 6px var(--nm-dark), -2px -2px 6px var(--nm-light);
+  cursor: pointer;
+}
+.mock-ref-tabs button.on {
+  color: var(--accent);
+  box-shadow: inset 2px 2px 6px var(--nm-dark), inset -2px -2px 6px var(--nm-light);
+}
+.mock-ref-body {
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+  padding-right: 4px;
+}
+.mock-ref-section h4 {
+  margin: 0 0 4px;
+  font-size: 0.92rem;
+}
+.mock-ref-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 3px;
+  font-size: 0.88rem;
+}
+.mock-ref-list.cols {
+  grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr));
+  gap: 3px 12px;
+}
+@media (min-width: 920px) {
+  .mock-ref-btn {
+    bottom: 22px;
+    right: 100px;
+  }
+  .mock-ref {
+    bottom: 82px;
+    right: 22px;
+  }
+}

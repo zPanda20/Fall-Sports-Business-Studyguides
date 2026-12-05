@@ -10,6 +10,10 @@
 //             and a book value (E).
 // Question 2: weighted-average, LIFO and FIFO under a periodic inventory system, plus a gross profit difference.
 // Question 3: stock issuance journal entries, closing entries and the stockholders' equity section.
+// Question 4: the statement of cash flows (indirect method): classify cash flows, adjust net income, find each section.
+// Question 5: the effect of nine events on revenue, expenses, net income, assets, liabilities and owners' equity.
+// Question 6: closing entries from an adjusted trial balance, temporary versus permanent accounts, the post-closing
+//             trial balance and working capital (completing the accounting cycle).
 
 export const NONE = 'No journal entry required';
 
@@ -38,7 +42,7 @@ export const EFFECTS = {
   'No adjusting entry required': { rev: 'NE', exp: 'NE', ni: 'NE', assets: 'NE', liab: 'NE', eq: 'NE' },
 };
 
-export const money = (n) => `$${Math.round(n).toLocaleString('en-US')}`;
+export const money = (n) => (Math.round(n) < 0 ? `−$${Math.abs(Math.round(n)).toLocaleString('en-US')}` : `$${Math.round(n).toLocaleString('en-US')}`);
 const num = (n) => Math.round(n).toLocaleString('en-US');
 const WORD = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven', 8: 'eight', 9: 'nine', 10: 'ten', 12: 'twelve' };
 const dr = (account, amount, alt) => ({ account, debit: amount, credit: 0, alt });
@@ -600,6 +604,409 @@ function buildQ3(cfg) {
   };
 }
 
+// ====================================================================================================== QUESTION 4
+// The statement of cash flows, indirect method. Every answer is worked out from the facts, never typed in.
+export const CF_CLASSES = ['Operating', 'Investing', 'Financing', 'Noncash'];
+export const CF_CLASS_LABEL = {
+  Operating: 'Operating',
+  Investing: 'Investing',
+  Financing: 'Financing',
+  Noncash: 'Noncash (disclosed, not in the body of the statement)',
+};
+export const CF_CLASS_MEANING = {
+  Operating: 'The day-to-day business: cash from customers, cash paid to staff, suppliers and tax. Anything that goes through net income.',
+  Investing: 'Buying and selling long-lived assets such as equipment, land and buildings.',
+  Financing: 'Money between the business and its lenders and owners: borrowing, repaying principal, issuing stock and paying dividends.',
+  Noncash: 'A big investing or financing event with no cash in it, such as buying land by issuing shares. It is disclosed separately.',
+};
+const CF_ITEMS = {
+  customers: ['Cash received from customers for services', 'Operating', 'Cash from customers for the work the business does is the heart of operating activities.'],
+  employees: ['Cash paid to employees for wages', 'Operating', 'Paying staff is a day-to-day cost of running the business, so it is operating.'],
+  taxes: ['Cash paid for income taxes', 'Operating', 'Income tax is an expense in net income, so the cash that pays it is operating.'],
+  buyEquip: ['Purchase of equipment for cash', 'Investing', 'Buying a long-lived asset is investing.'],
+  sale: ['Proceeds from the sale of equipment', 'Investing', 'Selling a long-lived asset is investing, even when the sale makes a gain or a loss.'],
+  note: ['Proceeds from the long-term note payable', 'Financing', 'Borrowing money is financing.'],
+  stock: ['Proceeds from issuing common stock', 'Financing', 'Money from owners is financing.'],
+  repay: ['Repayment of bank loan principal', 'Financing', 'Repaying borrowed money is financing.'],
+  dividends: ['Cash dividends paid', 'Financing', 'Paying owners a share of profit is financing. Dividends are not an expense.'],
+};
+// What a change in a current item does to the cash picture, in plain words.
+const WC = {
+  ar: { label: 'accounts receivable', asset: true },
+  prepaid: { label: 'prepaid insurance', asset: true },
+  ap: { label: 'accounts payable', asset: false },
+  unearned: { label: 'unearned revenue', asset: false },
+  salaries: { label: 'salaries payable', asset: false },
+};
+const WC_WHY = {
+  'ar:increase': 'Sales on credit are already in net income, but the cash has not come in yet. Subtract.',
+  'ar:decrease': 'Customers paid what they owed from earlier, so cash is higher than revenue. Add.',
+  'prepaid:increase': 'More cash went out for insurance than was expensed this year. Subtract.',
+  'prepaid:decrease': 'Some prepaid insurance was used up and expensed without any cash leaving this year. Add.',
+  'ap:increase': 'Costs were recorded but not yet paid, so less cash left than the expense. Add.',
+  'ap:decrease': 'More was paid to suppliers than was expensed, so more cash left. Subtract.',
+  'unearned:increase': 'Cash came in before it was earned, so cash is higher than revenue. Add.',
+  'unearned:decrease': 'Revenue was earned from cash received earlier, so revenue is higher than cash. Subtract.',
+  'salaries:increase': 'Wages were expensed but not yet paid. Add.',
+  'salaries:decrease': 'More wages were paid than were expensed this year, because earlier wages were paid off. Subtract.',
+};
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const plusMinus = (terms) => terms.map(([sign, n], i) => (i === 0 ? `${sign < 0 ? '−' : ''}${num(n)}` : `${sign < 0 ? '−' : '+'} ${num(n)}`)).join(' ');
+
+function buildQ4(cfg) {
+  const loss = cfg.sale.bookValue - cfg.sale.proceeds; // positive: a loss, negative: a gain
+  const gl = loss >= 0
+    ? { label: 'Loss on sale of equipment', answer: 'Add', amount: loss, why: 'The sale lost money on paper, which lowered net income, but a loss is not a cash outflow. The cash from the sale is counted in investing. So add the loss back.' }
+    : { label: 'Gain on sale of equipment', answer: 'Subtract', amount: -loss, why: 'The sale made a gain on paper, which raised net income, but the whole cash from the sale is counted in investing. Leaving the gain in operating would count it twice. So subtract the gain.' };
+  const rows = [
+    { label: 'Depreciation expense', answer: 'Add', amount: cfg.depreciation, why: 'Depreciation is an expense that lowered net income but used no cash. So add it back.' },
+    { label: gl.label, answer: gl.answer, amount: gl.amount, why: gl.why },
+    ...cfg.changes.map(([kind, dir, amount]) => {
+      const w = WC[kind];
+      const add = w.asset ? dir === 'decrease' : dir === 'increase';
+      return { label: `${cap(dir)} in ${w.label}`, answer: add ? 'Add' : 'Subtract', amount, why: WC_WHY[`${kind}:${dir}`] };
+    }),
+  ].map((r, i) => ({ ...r, n: i + 1 }));
+  const terms = rows.map((r) => [r.answer === 'Add' ? 1 : -1, r.amount]);
+  const operating = cfg.netIncome + terms.reduce((s, [sg, a]) => s + sg * a, 0);
+  const note = cfg.note || 0;
+  const stock = cfg.stock || 0;
+  const investing = -cfg.buyEquip + cfg.sale.proceeds;
+  const financing = note + stock - cfg.repay - cfg.dividends;
+  const change = operating + investing + financing;
+  const endCash = cfg.beginningCash + change;
+
+  const factsOther = [
+    `Bought new equipment for ${money(cfg.buyEquip)} cash.`,
+    ...(note ? [`Received ${money(note)} by signing a long-term note payable.`] : []),
+    `Repaid ${money(cfg.repay)} of principal on an older bank loan.`,
+    ...(stock ? [`Issued common stock for ${money(stock)} cash.`] : []),
+    `Paid cash dividends of ${money(cfg.dividends)}.`,
+  ];
+  const facts = [
+    { title: 'Income and the equipment sale', lines: [`Net income was ${money(cfg.netIncome)}. Depreciation expense was ${money(cfg.depreciation)}.`, `Equipment with a book value of ${money(cfg.sale.bookValue)} was sold for ${money(cfg.sale.proceeds)} cash.`] },
+    { title: 'Changes in current items during the year', lines: cfg.changes.map(([kind, dir, amount]) => `${cap(WC[kind].label)} ${dir === 'increase' ? 'increased' : 'decreased'} by ${money(amount)}.`) },
+    { title: 'Other cash transactions', lines: factsOther },
+    { title: 'Noncash event and opening cash', lines: [`${cfg.noncash.sentence} No cash was involved.`, `Cash at January 1, 2026 was ${money(cfg.beginningCash)}.`] },
+  ];
+  const classify = cfg.classify.map((key, i) => {
+    const [text, answer, why] = key === 'noncash'
+      ? [cfg.noncash.label, 'Noncash', 'No cash changed hands, so it is not in any of the three sections. It is disclosed separately because it is a significant investing and financing event.']
+      : CF_ITEMS[key];
+    return { n: i + 1, key, text, answer, why };
+  });
+
+  const opLines = [
+    `Start with net income: ${money(cfg.netIncome)}.`,
+    ...rows.map((r) => `${r.answer === 'Add' ? 'Add' : 'Subtract'} ${r.label.toLowerCase()}: ${money(r.amount)}.`),
+    `Net cash from operating activities = ${plusMinus([[1, cfg.netIncome], ...terms])} = ${money(operating)}.`,
+  ];
+  const invLines = [
+    `Purchase of equipment: ${money(cfg.buyEquip)} of cash went out, so it is −${money(cfg.buyEquip)}.`,
+    `Proceeds from the sale of equipment: ${money(cfg.sale.proceeds)} came in. Use the cash received, not the book value.`,
+    `Net cash from investing activities = −${num(cfg.buyEquip)} + ${num(cfg.sale.proceeds)} = ${money(investing)}.`,
+  ];
+  const finTerms = [...(note ? [[1, note]] : []), ...(stock ? [[1, stock]] : []), [-1, cfg.repay], [-1, cfg.dividends]];
+  const finLines = [
+    ...(note ? [`Note payable: +${money(note)}.`] : []),
+    ...(stock ? [`Common stock issued for cash: +${money(stock)}.`] : []),
+    `Loan principal repaid: −${money(cfg.repay)}.`,
+    `Dividends paid: −${money(cfg.dividends)}.`,
+    `Net cash from financing activities = ${plusMinus(finTerms)} = ${money(financing)}.`,
+    `The ${cfg.noncash.short} is not in this total because no cash moved.`,
+  ];
+  const cashLines = [
+    `Net change in cash = ${num(operating)} ${investing < 0 ? '−' : '+'} ${num(Math.abs(investing))} ${financing < 0 ? '−' : '+'} ${num(Math.abs(financing))} = ${money(change)}.`,
+    `Cash at December 31, 2026 = ${money(cfg.beginningCash)} ${change < 0 ? '−' : '+'} ${money(Math.abs(change))} = ${money(endCash)}.`,
+  ];
+  return {
+    n: 4,
+    kind: 'cashflow',
+    title: cfg.company,
+    intro: cfg.intro,
+    facts,
+    classify,
+    adjustments: rows,
+    glBox: { label: gl.label, answer: gl.amount, working: [loss >= 0 ? `Loss = book value − cash received = ${money(cfg.sale.bookValue)} − ${money(cfg.sale.proceeds)} = ${money(gl.amount)}.` : `Gain = cash received − book value = ${money(cfg.sale.proceeds)} − ${money(cfg.sale.bookValue)} = ${money(gl.amount)}.`] },
+    netIncome: cfg.netIncome,
+    beginningCash: cfg.beginningCash,
+    answers: { gl: gl.amount, op: operating, inv: investing, fin: financing, cash: endCash, change },
+    text: { operating: opLines, investing: invLines, financing: finLines, cash: cashLines },
+  };
+}
+
+// ====================================================================================================== QUESTION 5
+// Effects of events on revenue, expenses, net income, assets, liabilities and owners' equity.
+// Each event is written as the accounts it moves. The six effects (and the totals) are worked out from those moves,
+// so they always agree with the accounting equation.
+const KINDWORD = { asset: 'an asset', liability: 'a liability', revenue: 'revenue', expense: 'an expense', stock: 'owners’ equity (paid-in)', dividend: 'owners’ equity (it reduces retained earnings)' };
+const sg = (x) => (x > 0 ? 'I' : x < 0 ? 'D' : 'NE');
+const E5 = {
+  advanceReceipt: ({ amount, who, what }) => ({
+    text: `Received ${money(amount)} cash from ${who} in advance for ${what}.`,
+    acct: [['Cash', 'asset', amount], ['Unearned revenue', 'liability', amount]],
+    idea: 'Cash comes in, but the service has not been given yet. The business owes that service, so the other side is a liability (unearned revenue), not revenue.',
+    mistake: 'Calling it revenue. Revenue is recognized only when the service is delivered.',
+  }),
+  earnAdvance: ({ amount, lead }) => ({
+    text: `${lead} ${money(amount)} of the cash received in advance earlier in the year is now earned.`,
+    acct: [['Unearned revenue', 'liability', -amount], ['Service revenue', 'revenue', amount]],
+    idea: 'The cash was collected earlier and held as a liability. Giving the service turns part of that liability into revenue. No cash moves today.',
+    mistake: 'Adding to assets. The cash arrived earlier, so assets do not change today.',
+  }),
+  buyOnNote: ({ cost, down, asset }) => ({
+    text: `Bought ${asset} for ${money(cost)}, paying ${money(down)} cash and signing a note payable for the rest.`,
+    acct: [[cap(asset.replace(/^an? /, '')), 'asset', cost], ['Cash', 'asset', -down], ['Notes payable', 'liability', cost - down]],
+    idea: `The new asset is worth ${money(cost)}, but ${money(down)} of cash went out, so assets rise by the difference. The business now owes the rest, so liabilities rise by the same amount.`,
+    mistake: `Counting only the ${money(down)} of cash. The note is a new liability and the whole asset is on the books.`,
+  }),
+  prepaid: ({ amount, desc, name }) => ({
+    text: `Paid ${money(amount)} cash for ${desc}.`,
+    acct: [[name || 'Prepaid insurance', 'asset', amount], ['Cash', 'asset', -amount]],
+    idea: 'Cash goes down and a prepaid asset goes up by the same amount. The mix of assets changes, but the total does not. Nothing is an expense yet, because no time has passed.',
+    mistake: 'Treating the payment as an expense. A prepayment becomes an expense only as the months pass.',
+  }),
+  accruedBill: ({ amount, what }) => ({
+    text: `Received the December ${what} bill of ${money(amount)}. It is payable in January.`,
+    acct: [[`${cap(what)} expense`, 'expense', amount], ['Accounts payable', 'liability', amount]],
+    idea: 'The cost belongs to December because that is when it was used. It has not been paid, so the other side is a payable. Net income and equity go down, and assets do not change.',
+    mistake: 'Waiting for the payment. The expense is recorded in December even though the cash leaves in January.',
+  }),
+  collectReceivable: ({ amount, month }) => ({
+    text: `Collected ${money(amount)} cash from a customer for services billed in ${month}.`,
+    acct: [['Cash', 'asset', amount], ['Accounts receivable', 'asset', -amount]],
+    idea: `The revenue was recorded when the service was billed in ${month}. Collecting the cash only swaps one asset (a receivable) for another (cash). Nothing else changes.`,
+    mistake: 'Recording revenue again. The revenue was already counted when the customer was billed.',
+  }),
+  dividendPaid: ({ amount }) => ({
+    text: `Declared and paid a cash dividend of ${money(amount)}.`,
+    acct: [['Cash', 'asset', -amount], ['Dividends', 'dividend', amount]],
+    idea: 'Cash goes out, and owners’ equity goes down because dividends reduce retained earnings. A dividend is a share-out of profit, not an expense, so net income does not change.',
+    mistake: 'Treating the dividend as an expense. It never touches the income statement.',
+  }),
+  depreciation: ({ amount, what }) => ({
+    text: `Recorded ${money(amount)} of depreciation on ${what}.`,
+    acct: [['Depreciation expense', 'expense', amount], ['Accumulated depreciation', 'asset', -amount]],
+    idea: 'Depreciation is an expense, so net income and equity go down. The other side is accumulated depreciation, which lowers the book value of the assets. No cash moves, but total assets still fall.',
+    mistake: 'Saying there is no effect on assets because no cash moved. Accumulated depreciation lowers the assets.',
+  }),
+  payWages: ({ amount, month }) => ({
+    text: `Paid ${money(amount)} cash for wages earned in ${month} and already recorded as salaries payable.`,
+    acct: [['Cash', 'asset', -amount], ['Salaries payable', 'liability', -amount]],
+    idea: `The expense was recorded in ${month}, when the wages were earned. Paying now only settles the liability, so cash and the liability both go down.`,
+    mistake: 'Recording an expense again. The expense was recorded earlier, so net income does not change today.',
+  }),
+  stockIssue: ({ amount, shares }) => ({
+    text: `Issued ${num(shares)} shares of common stock for ${money(amount)} cash.`,
+    acct: [['Cash', 'asset', amount], ['Common stock and paid-in capital', 'stock', amount]],
+    idea: 'Cash comes in from the owners, and owners’ equity goes up by the same amount. This is not revenue, because the owners are putting money in, not buying a service.',
+    mistake: 'Calling the cash revenue. Money from owners is equity, not income.',
+  }),
+  suppliesOnAccount: ({ amount }) => ({
+    text: `Purchased ${money(amount)} of supplies on account.`,
+    acct: [['Supplies', 'asset', amount], ['Accounts payable', 'liability', amount]],
+    idea: 'Supplies are an asset until they are used, so assets go up. The business has not paid, so a payable (a liability) goes up too. No expense yet.',
+    mistake: 'Recording supplies expense. Supplies become an expense only when they are used.',
+  }),
+  paySupplier: ({ amount, month }) => ({
+    text: `Paid ${money(amount)} cash on the accounts payable for supplies purchased in ${month}.`,
+    acct: [['Cash', 'asset', -amount], ['Accounts payable', 'liability', -amount]],
+    idea: 'Paying a bill that is already recorded lowers cash and lowers the payable. The supplies were recorded when they were bought, so no expense is recorded today.',
+    mistake: 'Recording an expense. The purchase was recorded earlier, and supplies are an expense only when used.',
+  }),
+  serviceOnAccount: ({ amount }) => ({
+    text: `Provided ${money(amount)} of services to customers on account.`,
+    acct: [['Accounts receivable', 'asset', amount], ['Service revenue', 'revenue', amount]],
+    idea: 'The service was delivered, so the revenue is earned now, even though the customers have not paid. The business is owed money, so a receivable (an asset) goes up.',
+    mistake: 'Waiting for the cash. Revenue is recorded when it is earned.',
+  }),
+  cashService: ({ amount }) => ({
+    text: `Provided ${money(amount)} of services for cash.`,
+    acct: [['Cash', 'asset', amount], ['Service revenue', 'revenue', amount]],
+    idea: 'The service was delivered and paid for at once. Cash goes up, and revenue goes up, so net income and equity go up.',
+    mistake: 'Forgetting that revenue raises owners’ equity as well as net income.',
+  }),
+  borrow: ({ amount }) => ({
+    text: `Borrowed ${money(amount)} from a bank by signing a long-term note payable.`,
+    acct: [['Cash', 'asset', amount], ['Notes payable', 'liability', amount]],
+    idea: 'Cash comes in and the business owes the bank, so assets and liabilities both go up. Borrowing is not revenue.',
+    mistake: 'Calling borrowed money revenue. It must be paid back, so it is a liability.',
+  }),
+  repayLoan: ({ amount }) => ({
+    text: `Repaid ${money(amount)} of the principal on the bank loan.`,
+    acct: [['Cash', 'asset', -amount], ['Notes payable', 'liability', -amount]],
+    idea: 'Paying back principal lowers cash and lowers the loan. It is not an expense. Only the interest on a loan is an expense.',
+    mistake: 'Recording the repayment as an expense.',
+  }),
+  interestAccrued: ({ amount }) => ({
+    text: `Interest of ${money(amount)} on the bank loan has built up but has not been paid or recorded.`,
+    acct: [['Interest expense', 'expense', amount], ['Interest payable', 'liability', amount]],
+    idea: 'Interest is a cost of December even though it has not been paid. Record the expense and the payable. Net income and equity go down, and assets do not change.',
+    mistake: 'Waiting until the cash is paid. The expense belongs to the month it was incurred.',
+  }),
+  equipmentCash: ({ amount }) => ({
+    text: `Bought equipment for ${money(amount)} cash.`,
+    acct: [['Equipment', 'asset', amount], ['Cash', 'asset', -amount]],
+    idea: 'One asset (cash) is swapped for another (equipment) of the same amount. Total assets do not change, and nothing else is touched.',
+    mistake: 'Recording an expense. Buying equipment is not an expense, because the equipment will be used for years.',
+  }),
+  incomeTaxAccrued: ({ amount }) => ({
+    text: `Recorded income tax expense of ${money(amount)}, payable in January.`,
+    acct: [['Income tax expense', 'expense', amount], ['Income tax payable', 'liability', amount]],
+    idea: 'Tax on December’s profit is an expense of December. It has not been paid yet, so a payable goes up. Net income and equity go down, and assets do not change.',
+    mistake: 'Reducing cash. The payment is in January.',
+  }),
+  suppliesUsed: ({ amount }) => ({
+    text: `A count shows that ${money(amount)} of supplies were used during December.`,
+    acct: [['Supplies expense', 'expense', amount], ['Supplies', 'asset', -amount]],
+    idea: 'Used supplies are an expense. The supplies asset goes down by the same amount. Net income and equity go down, and so do assets.',
+    mistake: 'Recording a payable. The supplies were already on the books, so nothing is owed because of the use.',
+  }),
+};
+
+function buildQ5(cfg) {
+  const events = cfg.events.map(([key, p], i) => {
+    const t = E5[key](p);
+    const d = { assets: 0, liab: 0, rev: 0, exp: 0, stock: 0, div: 0 };
+    for (const [, kind, v] of t.acct) {
+      if (kind === 'asset') d.assets += v;
+      else if (kind === 'liability') d.liab += v;
+      else if (kind === 'revenue') d.rev += v;
+      else if (kind === 'expense') d.exp += v;
+      else if (kind === 'stock') d.stock += v;
+      else d.div += v;
+    }
+    const ni = d.rev - d.exp;
+    const eqDelta = ni + d.stock - d.div;
+    const effects = { rev: sg(d.rev), exp: sg(d.exp), ni: sg(ni), assets: sg(d.assets), liab: sg(d.liab), eq: sg(eqDelta) };
+    const working = [
+      ...t.acct.map(([name, kind, v]) => `${name} (${KINDWORD[kind]}) ${v > 0 ? 'goes up' : 'goes down'} by ${money(Math.abs(v))}.`),
+      ...(d.assets === 0 && d.liab === 0 && ni === 0 && eqDelta === 0 ? ['The two sides cancel, so every total is unchanged.'] : []),
+    ];
+    return { n: i + 1, key, text: t.text, idea: t.idea, mistake: t.mistake, working, d, ni, eqDelta, effects };
+  });
+  const tot = events.reduce((s, e) => ({ ni: s.ni + e.ni, liab: s.liab + e.d.liab, eq: s.eq + e.eqDelta, assets: s.assets + e.d.assets }), { ni: 0, liab: 0, eq: 0, assets: 0 });
+  const nums = (f) => events.filter((e) => f(e) !== 0).map((e) => `${f(e) > 0 ? '+' : '−'}${num(Math.abs(f(e)))} (event ${e.n})`);
+  return {
+    n: 5,
+    kind: 'effects',
+    title: cfg.company,
+    intro: cfg.intro,
+    events,
+    totals: tot,
+    text: {
+      ni: [`Only events that change revenue or expenses move net income: ${nums((e) => e.ni).join(', ') || 'none'}.`, `Change in net income = ${money(tot.ni)}.`],
+      liab: [`Liabilities move in: ${nums((e) => e.d.liab).join(', ')}.`, `Change in liabilities = ${money(tot.liab)}.`],
+      eq: [`Owners’ equity = net income change + stock issued − dividends = ${money(tot.ni)}${events.some((e) => e.d.stock) ? ` + ${money(events.reduce((s, e) => s + e.d.stock, 0))}` : ''} − ${money(events.reduce((s, e) => s + e.d.div, 0))} = ${money(tot.eq)}.`],
+      assets: [`Assets move in: ${nums((e) => e.d.assets).join(', ')}.`, `Change in total assets = ${money(tot.assets)}.`, `Check with the accounting equation: liabilities ${money(tot.liab)} + owners’ equity ${money(tot.eq)} = ${money(tot.liab + tot.eq)}, which equals the change in assets.`],
+    },
+  };
+}
+
+// ====================================================================================================== QUESTION 6
+// Chapter 4: completing the accounting cycle. An adjusted trial balance is closed, then the post-closing balances are read.
+// group: asset, contra (a contra-asset), liability, capital, retained, dividends, revenue, expense.
+const TEMPORARY = ['revenue', 'expense', 'dividends'];
+export const TP_LABEL = { T: 'T: temporary', P: 'P: permanent' };
+const byName = (a, b) => a.account.localeCompare(b.account);
+
+function buildQ6(cfg) {
+  const acc = cfg.accounts;
+  const sum = (f) => acc.filter(f).reduce((s, a) => s + a.amount, 0);
+  const rev = acc.filter((a) => a.group === 'revenue');
+  const exp = acc.filter((a) => a.group === 'expense');
+  const totalRev = sum((a) => a.group === 'revenue');
+  const totalExp = sum((a) => a.group === 'expense');
+  const ni = totalRev - totalExp;
+  const div = acc.find((a) => a.group === 'dividends').amount;
+  const reBefore = acc.find((a) => a.group === 'retained').amount;
+  const reAfter = reBefore + ni - div;
+  const postDebits = sum((a) => a.group === 'asset');
+  const currentAssets = sum((a) => a.group === 'asset' && a.current);
+  const currentLiab = sum((a) => a.group === 'liability' && a.current);
+  const totalDebits = acc.filter((a) => a.side === 'Dr').reduce((s, a) => s + a.amount, 0);
+  const totalCredits = acc.filter((a) => a.side === 'Cr').reduce((s, a) => s + a.amount, 0);
+  const IS = 'Income summary';
+  const RE = 'Retained earnings';
+  const D = 'Dividends';
+
+  const revEntry = [...rev.map((a) => ({ account: a.name, amount: a.amount })).sort((a, b) => a.account.localeCompare(b.account)).map((a) => dr(a.account, a.amount)), cr(IS, totalRev)];
+  const expEntry = [dr(IS, totalExp), ...exp.map((a) => ({ account: a.name, amount: a.amount })).sort(byName).map((a) => cr(a.account, a.amount))];
+  const closing = [
+    {
+      label: 'December 31 — close the revenue accounts',
+      short: 'Close the revenue accounts to Income summary',
+      entries: revEntry,
+      idea: 'Revenue accounts have credit balances. To bring each one to zero, debit it. The total goes to Income summary as a credit, a holding account where the year’s profit is worked out.',
+      working: [...rev.map((a) => `${a.name}: ${money(a.amount)}.`), `Total revenue = ${money(totalRev)}, credited to Income summary.`],
+      mistake: 'Crediting the revenue accounts. Their balance is already a credit, so closing them takes a debit.',
+      dealer: [...rev.map((a) => `${a.name} is revenue (the R in LER) with a credit balance. A debit brings it to zero. So: Debit.`), 'Income summary is a temporary holding account. Total revenue is moved into it as a credit. So: Credit.'],
+    },
+    {
+      label: 'December 31 — close the expense accounts',
+      short: 'Close the expense accounts to Income summary',
+      entries: expEntry,
+      idea: 'Expense accounts have debit balances. To bring each one to zero, credit it. The total goes to Income summary as a debit.',
+      working: [...exp.map((a) => `${a.name}: ${money(a.amount)}.`), `Total expenses = ${money(totalExp)}, debited to Income summary.`],
+      mistake: 'Leaving the debit to Income summary out of the entry. Every entry must balance.',
+      dealer: ['Income summary is a temporary holding account. Total expenses are moved into it as a debit. So: Debit.', ...exp.map((a) => `${a.name} is an expense (the E in DEA) with a debit balance. A credit brings it to zero. So: Credit.`)],
+    },
+    {
+      label: 'December 31 — close Income summary',
+      short: 'Close Income summary to Retained earnings',
+      entries: [dr(IS, ni), cr(RE, ni)],
+      idea: `After the first two entries, Income summary has a credit balance equal to net income (${money(totalRev)} − ${money(totalExp)}). Debit it to clear it, and credit Retained earnings so the profit becomes part of equity.`,
+      working: [`Net income = total revenue − total expenses = ${money(totalRev)} − ${money(totalExp)} = ${money(ni)}.`],
+      mistake: 'Reversing the entry. A profit increases Retained earnings, so Retained earnings is credited.',
+      dealer: ['Income summary has a credit balance equal to net income. A debit clears it to zero. So: Debit.', 'Retained earnings is equity (the E in LER). A profit increases it, and an increase uses the credit side. So: Credit.'],
+    },
+    {
+      label: 'December 31 — close Dividends',
+      short: 'Close Dividends to Retained earnings',
+      entries: [dr(RE, div), cr(D, div)],
+      idea: 'Dividends is a temporary account with a debit balance. Dividends are not an expense, so they skip Income summary and are closed straight against Retained earnings, which reduces it.',
+      working: [`Dividends balance = ${money(div)}.`],
+      mistake: 'Closing Dividends through Income summary. That would turn a share-out of profit into an expense.',
+      dealer: ['Retained earnings is equity (the E in LER). Dividends reduce it, and a decrease uses the opposite side. So: Debit.', 'Dividends is the D in DEA, with a debit balance. A credit brings it to zero. So: Credit.'],
+    },
+  ].map((e) => ({ ...e, rows: Math.max(e.entries.length, 3) }));
+
+  const accountList = [...new Set([...acc.map((a) => a.name), IS])].sort((a, b) => a.localeCompare(b));
+  const classify = cfg.classify.map((name, i) => {
+    const a = acc.find((x) => x.name === name);
+    const temporary = name === IS || (a && TEMPORARY.includes(a.group));
+    let why;
+    if (name === IS) why = 'Income summary is only a holding account used while closing. It is cleared to zero in the same process, so it is temporary.';
+    else if (a.group === 'revenue') why = 'Revenue measures one period, so it starts again at zero each year. Temporary.';
+    else if (a.group === 'expense') why = 'An expense measures one period, so it starts again at zero each year. Temporary.';
+    else if (a.group === 'dividends') why = 'Dividends measure one period’s share-out, so the account is closed each year. Temporary.';
+    else if (a.group === 'retained') why = 'Retained earnings is an equity balance that carries forward, so it is permanent. It receives the closed profit and dividends.';
+    else if (a.group === 'contra') why = 'It is a balance sheet account that carries forward with the asset it sits against. Permanent.';
+    else why = 'It is a balance sheet account. Its balance carries into next year. Permanent.';
+    return { n: i + 1, name, answer: temporary ? 'T' : 'P', why };
+  });
+
+  return {
+    n: 6,
+    kind: 'closing',
+    title: cfg.company,
+    intro: cfg.intro,
+    tb: acc.map((a) => ({ name: a.name, debit: a.side === 'Dr' ? a.amount : 0, credit: a.side === 'Cr' ? a.amount : 0 })),
+    totals: { debits: totalDebits, credits: totalCredits },
+    accountList,
+    classify,
+    closing,
+    answers: { is: ni, re: reAfter, pc: postDebits, wc: currentAssets - currentLiab },
+    figures: { totalRev, totalExp, ni, div, reBefore, reAfter, postDebits, currentAssets, currentLiab },
+    text: {
+      is: [`Revenue closed into Income summary: ${money(totalRev)} credit.`, `Expenses closed into Income summary: ${money(totalExp)} debit.`, `Balance left in Income summary = ${money(totalRev)} − ${money(totalExp)} = ${money(ni)} credit. This is net income.`],
+      re: [`Retained earnings before closing (January 1): ${money(reBefore)}.`, `Add net income: ${money(ni)}. Subtract dividends: ${money(div)}.`, `Retained earnings after closing = ${num(reBefore)} + ${num(ni)} − ${num(div)} = ${money(reAfter)}.`],
+      pc: [`After closing, only balance sheet accounts are left. The debit balances are the assets (cost, not net of the contra account): ${acc.filter((a) => a.group === 'asset').map((a) => `${a.name} ${num(a.amount)}`).join(', ')}.`, `Total debits = ${acc.filter((a) => a.group === 'asset').map((a) => num(a.amount)).join(' + ')} = ${money(postDebits)}.`, `Check: the credits are ${acc.filter((a) => ['contra', 'liability', 'capital'].includes(a.group)).map((a) => num(a.amount)).join(' + ')} + retained earnings ${num(reAfter)} = ${money(postDebits)}, so the post-closing trial balance balances.`],
+      wc: [`Current assets: ${acc.filter((a) => a.group === 'asset' && a.current).map((a) => `${a.name} ${num(a.amount)}`).join(', ')} = ${money(currentAssets)}.`, `Current liabilities: ${acc.filter((a) => a.group === 'liability' && a.current).map((a) => `${a.name} ${num(a.amount)}`).join(', ')} = ${money(currentLiab)}.`, `Working capital = ${money(currentAssets)} − ${money(currentLiab)} = ${money(currentAssets - currentLiab)}. ${cfg.longTermNote}`],
+    },
+  };
+}
+
 // ====================================================================================================== THE VERSIONS
 const RESORT = (biz, staff, rev, unearned, recv, guestsNow) => ({ biz, staff, rev, unearned, recv, guestsNow: guestsNow || `Guests still staying at the ${biz}` });
 
@@ -784,11 +1191,187 @@ const VERSIONS = [
   },
 ];
 
+
+// ====================================================================================================== QUESTIONS 4 TO 6 FOR EACH VERSION
+// Version A uses the numbers of the approved questions. B, C and D use new companies and new numbers. Question 4 varies
+// the direction of the equipment sale (loss or gain) and of every current-item change, so the add-or-subtract answers differ.
+const CF_INTRO = (name, what) => [`${name} is ${what}. It prepares its statement of cash flows using the indirect method. Use the information below for the year ended December 31, 2026. All amounts are in U.S. dollars.`];
+const club = (name, what) => [`${name} is ${what} that uses accrual accounting. The nine events below occurred in December 2026. All amounts are in U.S. dollars.`];
+const tbIntro = (name, what, year, plural) => [`${name} is ${what}. Its adjusted trial balance at December 31, 2026 is shown below. The Retained earnings balance is the amount at January 1, 2026. The ${plural ? 'notes payable are' : 'note payable is'} due in ${year}. All amounts are in U.S. dollars.`];
+const ta = (name, side, amount, group, current = false) => ({ name, side, amount, group, current });
+const lt = (year, plural) => `The ${plural ? 'notes payable are' : 'note payable is'} due in ${year}, so ${plural ? 'they are' : 'it is'} long-term and left out of current liabilities.`;
+
+const EXTRA = {
+  A: {
+    q4: {
+      company: 'Northpeak Ski Lodge, Inc.',
+      intro: CF_INTRO('Northpeak Ski Lodge, Inc.', 'a fictional ski lodge in Colorado'),
+      netIncome: 142000, depreciation: 46000, sale: { bookValue: 30000, proceeds: 22000 },
+      changes: [['ar', 'increase', 18000], ['prepaid', 'decrease', 3000], ['ap', 'increase', 9000], ['unearned', 'decrease', 14000], ['salaries', 'increase', 4000]],
+      buyEquip: 120000, note: 60000, repay: 25000, stock: 50000, dividends: 40000, beginningCash: 86000,
+      noncash: { label: 'Land acquired by issuing common stock', sentence: 'Land was acquired by issuing common stock valued at $70,000.', short: 'land acquired with stock' },
+      classify: ['customers', 'buyEquip', 'sale', 'note', 'noncash', 'dividends', 'repay', 'taxes'],
+    },
+    q5: {
+      company: 'Harborline Sailing Club',
+      intro: club('Harborline Sailing Club', 'a fictional club'),
+      events: [
+        ['advanceReceipt', { amount: 24000, who: 'members', what: 'the 2027 sailing season' }],
+        ['earnAdvance', { amount: 3000, lead: 'Gave December lessons.' }],
+        ['buyOnNote', { cost: 60000, down: 15000, asset: 'a boat' }],
+        ['prepaid', { amount: 6000, desc: 'a 12-month insurance policy that starts January 1, 2027' }],
+        ['accruedBill', { amount: 900, what: 'utility' }],
+        ['collectReceivable', { amount: 5000, month: 'November' }],
+        ['dividendPaid', { amount: 4000 }],
+        ['depreciation', { amount: 2500, what: 'the boats' }],
+        ['payWages', { amount: 7000, month: 'November' }],
+      ],
+    },
+    q6: {
+      company: 'Ridgeline Climbing Gym, Inc.',
+      intro: tbIntro('Ridgeline Climbing Gym, Inc.', 'a fictional indoor climbing gym', 2029),
+      longTermNote: lt(2029),
+      accounts: [
+        ta('Cash', 'Dr', 48000, 'asset', true), ta('Accounts receivable', 'Dr', 21000, 'asset', true), ta('Supplies', 'Dr', 4000, 'asset', true), ta('Prepaid insurance', 'Dr', 6000, 'asset', true), ta('Equipment', 'Dr', 150000, 'asset'),
+        ta('Accumulated depreciation - equipment', 'Cr', 45000, 'contra'),
+        ta('Accounts payable', 'Cr', 18000, 'liability', true), ta('Salaries payable', 'Cr', 5000, 'liability', true), ta('Unearned membership revenue', 'Cr', 14000, 'liability', true), ta('Notes payable', 'Cr', 40000, 'liability'),
+        ta('Common stock', 'Cr', 60000, 'capital'), ta('Retained earnings', 'Cr', 35000, 'retained'), ta('Dividends', 'Dr', 12000, 'dividends'),
+        ta('Membership revenue', 'Cr', 118000, 'revenue'), ta('Class fee revenue', 'Cr', 24000, 'revenue'),
+        ta('Salaries expense', 'Dr', 64000, 'expense'), ta('Rent expense', 'Dr', 30000, 'expense'), ta('Depreciation expense', 'Dr', 15000, 'expense'), ta('Insurance expense', 'Dr', 6000, 'expense'), ta('Supplies expense', 'Dr', 3000, 'expense'),
+      ],
+      classify: ['Dividends', 'Accounts receivable', 'Unearned membership revenue', 'Depreciation expense', 'Accumulated depreciation - equipment', 'Class fee revenue', 'Income summary', 'Prepaid insurance', 'Retained earnings', 'Supplies expense'],
+    },
+  },
+
+  B: {
+    q4: {
+      company: 'Redwood Trail Adventures, Inc.',
+      intro: CF_INTRO('Redwood Trail Adventures, Inc.', 'a fictional zipline and hiking park in northern California'),
+      netIncome: 96000, depreciation: 38000, sale: { bookValue: 12000, proceeds: 17000 },
+      changes: [['ar', 'decrease', 7000], ['prepaid', 'increase', 4000], ['ap', 'decrease', 6000], ['unearned', 'increase', 11000], ['salaries', 'decrease', 2000]],
+      buyEquip: 85000, note: 40000, repay: 30000, stock: 0, dividends: 25000, beginningCash: 64000,
+      noncash: { label: 'Storage building acquired by issuing common stock', sentence: 'A storage building was acquired by issuing common stock valued at $90,000.', short: 'storage building acquired with stock' },
+      classify: ['dividends', 'employees', 'sale', 'noncash', 'repay', 'buyEquip', 'note', 'customers'],
+    },
+    q5: {
+      company: 'Timberline Cycling Club',
+      intro: club('Timberline Cycling Club', 'a fictional club'),
+      events: [
+        ['stockIssue', { amount: 50000, shares: 2000 }],
+        ['serviceOnAccount', { amount: 8000 }],
+        ['interestAccrued', { amount: 1200 }],
+        ['prepaid', { amount: 9000, desc: 'three months of rent beginning January 1, 2027', name: 'Prepaid rent' }],
+        ['paySupplier', { amount: 2500, month: 'November' }],
+        ['earnAdvance', { amount: 4500, lead: 'Ran the December group rides.' }],
+        ['depreciation', { amount: 3000, what: 'the bicycle fleet' }],
+        ['dividendPaid', { amount: 2000 }],
+        ['equipmentCash', { amount: 14000 }],
+      ],
+    },
+    q6: {
+      company: 'Cobalt Skate Park, Inc.',
+      intro: tbIntro('Cobalt Skate Park, Inc.', 'a fictional indoor skate park', 2030),
+      longTermNote: lt(2030),
+      accounts: [
+        ta('Cash', 'Dr', 36000, 'asset', true), ta('Accounts receivable', 'Dr', 15000, 'asset', true), ta('Supplies', 'Dr', 5000, 'asset', true), ta('Prepaid rent', 'Dr', 8000, 'asset', true), ta('Equipment', 'Dr', 210000, 'asset'),
+        ta('Accumulated depreciation - equipment', 'Cr', 84000, 'contra'),
+        ta('Accounts payable', 'Cr', 22000, 'liability', true), ta('Wages payable', 'Cr', 6000, 'liability', true), ta('Unearned admissions revenue', 'Cr', 12000, 'liability', true), ta('Notes payable', 'Cr', 60000, 'liability'),
+        ta('Common stock', 'Cr', 60000, 'capital'), ta('Retained earnings', 'Cr', 24000, 'retained'), ta('Dividends', 'Dr', 18000, 'dividends'),
+        ta('Admissions revenue', 'Cr', 138000, 'revenue'), ta('Lesson revenue', 'Cr', 47000, 'revenue'),
+        ta('Wages expense', 'Dr', 82000, 'expense'), ta('Utilities expense', 'Dr', 21000, 'expense'), ta('Depreciation expense', 'Dr', 28000, 'expense'), ta('Rent expense', 'Dr', 24000, 'expense'), ta('Supplies expense', 'Dr', 6000, 'expense'),
+      ],
+      classify: ['Wages expense', 'Accounts payable', 'Dividends', 'Admissions revenue', 'Accumulated depreciation - equipment', 'Income summary', 'Supplies', 'Retained earnings', 'Depreciation expense', 'Unearned admissions revenue'],
+    },
+  },
+
+  C: {
+    q4: {
+      company: 'Coastal Surf Academy, Inc.',
+      intro: CF_INTRO('Coastal Surf Academy, Inc.', 'a fictional surf school in Santa Cruz, California'),
+      netIncome: 58000, depreciation: 24000, sale: { bookValue: 15000, proceeds: 9000 },
+      changes: [['ar', 'increase', 9000], ['prepaid', 'decrease', 2000], ['ap', 'increase', 5000], ['unearned', 'decrease', 8000], ['salaries', 'decrease', 3000]],
+      buyEquip: 60000, note: 35000, repay: 20000, stock: 30000, dividends: 15000, beginningCash: 22000,
+      noncash: { label: 'Land acquired by issuing common stock', sentence: 'Land was acquired by issuing common stock valued at $40,000.', short: 'land acquired with stock' },
+      classify: ['stock', 'buyEquip', 'taxes', 'sale', 'noncash', 'repay', 'dividends', 'customers'],
+    },
+    q5: {
+      company: 'Westport Dance Studio',
+      intro: club('Westport Dance Studio', 'a fictional dance studio'),
+      events: [
+        ['advanceReceipt', { amount: 18000, who: 'students', what: 'a term of classes' }],
+        ['earnAdvance', { amount: 4500, lead: 'Taught the December classes.' }],
+        ['cashService', { amount: 6500 }],
+        ['suppliesOnAccount', { amount: 1800 }],
+        ['incomeTaxAccrued', { amount: 2600 }],
+        ['collectReceivable', { amount: 3200, month: 'October' }],
+        ['payWages', { amount: 5400, month: 'November' }],
+        ['buyOnNote', { cost: 30000, down: 8000, asset: 'studio sound equipment' }],
+        ['suppliesUsed', { amount: 700 }],
+      ],
+    },
+    q6: {
+      company: 'Seaside Tennis Academy, Inc.',
+      intro: tbIntro('Seaside Tennis Academy, Inc.', 'a fictional tennis academy', 2031),
+      longTermNote: lt(2031),
+      accounts: [
+        ta('Cash', 'Dr', 62000, 'asset', true), ta('Accounts receivable', 'Dr', 28000, 'asset', true), ta('Prepaid insurance', 'Dr', 9000, 'asset', true), ta('Supplies', 'Dr', 3000, 'asset', true), ta('Equipment', 'Dr', 140000, 'asset'),
+        ta('Accumulated depreciation - equipment', 'Cr', 42000, 'contra'),
+        ta('Accounts payable', 'Cr', 16000, 'liability', true), ta('Interest payable', 'Cr', 1000, 'liability', true), ta('Unearned lesson revenue', 'Cr', 21000, 'liability', true), ta('Notes payable', 'Cr', 50000, 'liability'),
+        ta('Common stock', 'Cr', 70000, 'capital'), ta('Retained earnings', 'Cr', 30000, 'retained'), ta('Dividends', 'Dr', 20000, 'dividends'),
+        ta('Lesson revenue', 'Cr', 152000, 'revenue'), ta('Tournament revenue', 'Cr', 44000, 'revenue'),
+        ta('Salaries expense', 'Dr', 96000, 'expense'), ta('Rent expense', 'Dr', 36000, 'expense'), ta('Depreciation expense', 'Dr', 14000, 'expense'), ta('Insurance expense', 'Dr', 9000, 'expense'), ta('Interest expense', 'Dr', 4000, 'expense'), ta('Supplies expense', 'Dr', 5000, 'expense'),
+      ],
+      classify: ['Interest expense', 'Interest payable', 'Tournament revenue', 'Dividends', 'Prepaid insurance', 'Income summary', 'Notes payable', 'Retained earnings', 'Unearned lesson revenue', 'Insurance expense'],
+    },
+  },
+
+  D: {
+    q4: {
+      company: 'Pinnacle Fitness Clubs, Inc.',
+      intro: CF_INTRO('Pinnacle Fitness Clubs, Inc.', 'a fictional chain of fitness clubs in Arizona'),
+      netIncome: 210000, depreciation: 92000, sale: { bookValue: 40000, proceeds: 46000 },
+      changes: [['ar', 'increase', 25000], ['prepaid', 'increase', 5000], ['ap', 'decrease', 12000], ['unearned', 'increase', 18000], ['salaries', 'increase', 7000]],
+      buyEquip: 350000, note: 120000, repay: 45000, stock: 0, dividends: 60000, beginningCash: 128000,
+      noncash: { label: 'Parking lot acquired by issuing common stock', sentence: 'A parking lot was acquired by issuing common stock valued at $150,000.', short: 'parking lot acquired with stock' },
+      classify: ['employees', 'note', 'buyEquip', 'dividends', 'noncash', 'sale', 'customers', 'repay'],
+    },
+    q5: {
+      company: 'Lakeshore Kayak Rentals',
+      intro: club('Lakeshore Kayak Rentals', 'a fictional rental company'),
+      events: [
+        ['serviceOnAccount', { amount: 12000 }],
+        ['advanceReceipt', { amount: 9000, who: 'customers', what: 'a summer rental package' }],
+        ['borrow', { amount: 40000 }],
+        ['interestAccrued', { amount: 800 }],
+        ['prepaid', { amount: 4800, desc: 'a 12-month insurance policy that starts January 1, 2027' }],
+        ['depreciation', { amount: 5200, what: 'the kayaks' }],
+        ['repayLoan', { amount: 10000 }],
+        ['dividendPaid', { amount: 3000 }],
+        ['collectReceivable', { amount: 7000, month: 'November' }],
+      ],
+    },
+    q6: {
+      company: 'Granite Bay Rowing Club, Inc.',
+      intro: tbIntro('Granite Bay Rowing Club, Inc.', 'a fictional rowing club', 2030),
+      longTermNote: lt(2030),
+      accounts: [
+        ta('Cash', 'Dr', 54000, 'asset', true), ta('Accounts receivable', 'Dr', 33000, 'asset', true), ta('Supplies', 'Dr', 6000, 'asset', true), ta('Prepaid insurance', 'Dr', 12000, 'asset', true), ta('Boats and equipment', 'Dr', 260000, 'asset'),
+        ta('Accumulated depreciation - equipment', 'Cr', 78000, 'contra'),
+        ta('Accounts payable', 'Cr', 31000, 'liability', true), ta('Salaries payable', 'Cr', 9000, 'liability', true), ta('Unearned membership revenue', 'Cr', 26000, 'liability', true), ta('Notes payable', 'Cr', 90000, 'liability'),
+        ta('Common stock', 'Cr', 100000, 'capital'), ta('Retained earnings', 'Cr', 38000, 'retained'), ta('Dividends', 'Dr', 25000, 'dividends'),
+        ta('Membership revenue', 'Cr', 175000, 'revenue'), ta('Regatta fee revenue', 'Cr', 50000, 'revenue'),
+        ta('Salaries expense', 'Dr', 118000, 'expense'), ta('Rent expense', 'Dr', 30000, 'expense'), ta('Depreciation expense', 'Dr', 26000, 'expense'), ta('Insurance expense', 'Dr', 12000, 'expense'), ta('Utilities expense', 'Dr', 14000, 'expense'), ta('Supplies expense', 'Dr', 7000, 'expense'),
+      ],
+      classify: ['Regatta fee revenue', 'Salaries payable', 'Dividends', 'Utilities expense', 'Boats and equipment', 'Income summary', 'Common stock', 'Retained earnings', 'Unearned membership revenue', 'Supplies expense'],
+    },
+  },
+};
+
 export const mockExams = VERSIONS.map((v) => ({
   id: v.id,
   label: v.label,
   subtitle: v.subtitle,
-  questions: [buildQ1(v.q1), buildQ2(v.q2), buildQ3(v.q3)],
+  questions: [buildQ1(v.q1), buildQ2(v.q2), buildQ3(v.q3), buildQ4(EXTRA[v.id].q4), buildQ5(EXTRA[v.id].q5), buildQ6(EXTRA[v.id].q6)],
 }));
 
 export const getMock = (id) => mockExams.find((m) => m.id === id);
