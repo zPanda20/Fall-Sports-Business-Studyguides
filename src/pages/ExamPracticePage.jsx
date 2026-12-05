@@ -6,6 +6,10 @@ import Rich from '../lib/Rich.jsx';
 import Icon from '../components/Icon.jsx';
 import QuestionBookmark from '../components/QuestionBookmark.jsx';
 import { mcqPool, drawTest } from './QuickTestPage.jsx';
+import MockSitting from '../components/AccountingMock.jsx';
+import GuidedMock from '../components/AccountingGuided.jsx';
+import { mockExams, getMock } from '../data/accounting/mock-exams.js';
+import { useProgress } from '../lib/progress.js';
 
 function shuffle(list) {
   const a = [...list];
@@ -246,6 +250,91 @@ function McqSitting({ qs, clock, minutes, onNew, onBack }) {
   );
 }
 
+
+// Accounting: several versions of the mock exam, plus a guided walk-through of any one of them.
+function MockSets({ course, crumbs, pool }) {
+  const progress = useProgress();
+  const [mode, setMode] = useState(null); // null | 'sit' | 'guided' | 'older'
+  const [ver, setVer] = useState('A');
+  const [drawn, setDrawn] = useState(null);
+  const exam = getMock(ver);
+  const back = () => { setMode(null); setDrawn(null); };
+
+  return (
+    <div className="stack-lg narrow wide-mock" data-course={course.id}>
+      <header className="stack">
+        {crumbs}
+        <h1>Exam practice</h1>
+        <p className="lead">Mock exams in the style of the real one: three long questions with journal entries, calculations and a financial statement section. Individual, closed book, on a computer.</p>
+      </header>
+
+      {mode === null && (
+        <>
+          <section className="exam-format glass" aria-label="The mock exam format">
+            <h2>What each mock exam contains</h2>
+            <ol className="exam-parts">
+              <li><strong>Question 1. Adjusting entries.</strong> Nine December adjusting entries, the type of each, its effect on the financial statements, a year of loan interest and a building book value.</li>
+              <li><strong>Question 2. Inventory.</strong> Cost of goods sold and ending inventory under weighted average, LIFO and FIFO, and the gross profit difference.</li>
+              <li><strong>Question 3. Stock and equity.</strong> Journal entries for issuing stock and paying a dividend, the closing entries, and the stockholders’ equity section.</li>
+            </ol>
+            <p className="meta">Version A is the mock exam as given. Versions B, C and D keep the same layout with new companies and new numbers. Marks here are practice marks, since the real marks per part have not been announced.</p>
+          </section>
+          <div className="exam-modes">
+            <button type="button" className="exam-mode nm irid featured" onClick={() => { setVer('A'); setMode('guided'); }}>
+              <Icon name="practice" size={22} />
+              <b>Guided mock exam</b>
+              <span>Every question in small steps, with a plain-language explanation, the working and the usual slip. Start here if the exam feels big.</span>
+            </button>
+            {mockExams.map((m) => {
+              const last = progress.exams[`acc-mock:${m.id}`];
+              return (
+                <button key={m.id} type="button" className="exam-mode nm irid" onClick={() => { setVer(m.id); setMode('sit'); }}>
+                  <Icon name="dice" size={22} />
+                  <b>{m.label}</b>
+                  <span>{m.subtitle}.{last ? ` Last score: ${last.got} of ${last.of}.` : ''}</span>
+                </button>
+              );
+            })}
+            {pool.length > 0 && (
+              <button type="button" className="exam-mode nm irid" onClick={() => { setDrawn(shuffle(pool).slice(0, Math.min(5, pool.length))); setMode('older'); }}>
+                <Icon name="practice" size={22} />
+                <b>Short exercises ({pool.length})</b>
+                <span>Smaller written exercises from each topic, with model answers. Good for warming up.</span>
+              </button>
+            )}
+          </div>
+        </>
+      )}
+
+      {mode === 'sit' && (
+        <MockSitting
+          key={exam.id}
+          exam={exam}
+          clock={<ExamClock minutes={120} />}
+          onBack={back}
+          onOther={() => { setVer(mockExams[(mockExams.findIndex((m) => m.id === ver) + 1) % mockExams.length].id); }}
+        />
+      )}
+
+      {mode === 'guided' && <GuidedMock exam={exam} versions={mockExams} onPick={setVer} onBack={back} />}
+
+      {mode === 'older' && drawn && (
+        <>
+          <div className="stack">
+            {drawn.map((item, i) => (
+              <ExamQuestion key={item.qid} q={item.q} qid={item.qid} heading={`${i + 1} of ${drawn.length} · ${item.topic}`} />
+            ))}
+          </div>
+          <div className="row">
+            <button type="button" className="button" onClick={() => setDrawn(shuffle(pool).slice(0, Math.min(5, pool.length)))}>New random set</button>
+            <button type="button" className="button secondary" onClick={back}>Back to the exam menu</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
 export default function ExamPracticePage() {
   const { courseId } = useParams();
   const course = getCourse(courseId);
@@ -388,6 +477,17 @@ export default function ExamPracticePage() {
           </>
         )}
       </div>
+    );
+  }
+
+  // ------------------------------------------------------------------ mock exams in the instructor's style (Accounting)
+  if (course.mockSets) {
+    return (
+      <MockSets
+        course={course}
+        crumbs={crumbs}
+        pool={pool}
+      />
     );
   }
 

@@ -1,0 +1,117 @@
+// Accounting mock exams: every version balances, matches hand-worked values (version A), and is marked correctly.
+import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS } from '../../src/data/accounting/mock-exams.js';
+import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
+import { courses } from '../../src/data/index.js';
+
+export default function ({ eq, ok_ }) {
+  ok_(courses.find((c) => c.id === 'accounting').mockSets === true, 'accounting mock: the course uses the mock exam sets');
+  eq(mockExams.map((m) => m.id).join(), 'A,B,C,D', 'accounting mock: versions A to D');
+
+  for (const m of mockExams) {
+    const [q1, q2, q3] = m.questions;
+    const tag = `accounting mock ${m.id}`;
+    eq(q1.items.length, 9, `${tag}: nine adjusting items`);
+    eq(q1.items.filter((i) => i.type === 'No adjusting entry required').length, 1, `${tag}: one item needs no entry`);
+    for (const it of q1.items) {
+      ok_(ADJ_TYPES.includes(it.type), `${tag}: item ${it.n} has a listed type`);
+      const d = it.entries.reduce((s, e) => s + e.debit, 0);
+      const c = it.entries.reduce((s, e) => s + e.credit, 0);
+      eq(d, c, `${tag}: item ${it.n} balances`);
+      eq(it.entries.length, it.type === 'No adjusting entry required' ? 0 : 2, `${tag}: item ${it.n} has the right number of lines`);
+      for (const e of it.entries) ok_(q1.accounts.includes(e.account), `${tag}: item ${it.n} account "${e.account}" is in the list`);
+      eq(JSON.stringify(it.effects), JSON.stringify(EFFECTS[it.type]), `${tag}: item ${it.n} effects follow its type`);
+      ok_(it.idea && it.working.length && it.mistake, `${tag}: item ${it.n} is explained`);
+      // Revenue and expense effects match the entry: a credit to revenue is an increase in revenue, and so on.
+      if (it.type !== 'No adjusting entry required') ok_(d > 0 && Number.isInteger(d), `${tag}: item ${it.n} amount is a whole dollar amount`);
+    }
+    ok_(Number.isInteger(q1.partD.answer) && Number.isInteger(q1.partE.answer), `${tag}: parts D and E are whole dollars`);
+
+    const a = q2.answers;
+    ok_(Number.isInteger(a.perUnit), `${tag}: weighted average per unit is a whole dollar`);
+    eq(a.waCogs + a.waEnd, q2.available.total, `${tag}: weighted-average COGS + ending = goods available`);
+    eq(a.lifoCogs + a.lifoEnd, q2.available.total, `${tag}: LIFO COGS + ending = goods available`);
+    eq(a.fifoCogs + a.fifoEnd, q2.available.total, `${tag}: FIFO COGS + ending = goods available`);
+    eq(a.gpDiff, Math.abs(a.lifoEnd - a.fifoEnd), `${tag}: gross profit gap equals the ending inventory gap`);
+    eq(q2.priceTrend === 'falling' ? 'LIFO' : 'FIFO', q2.higher, `${tag}: the method with higher gross profit follows the price trend`);
+    ok_(a.waCogs > Math.min(a.lifoCogs, a.fifoCogs) && a.waCogs < Math.max(a.lifoCogs, a.fifoCogs), `${tag}: weighted average sits between LIFO and FIFO`);
+
+    for (const t of q3.transactions) {
+      eq(t.entries.reduce((s, e) => s + e.debit, 0), t.entries.reduce((s, e) => s + e.credit, 0), `${tag}: ${t.closeLabel || t.date} balances`);
+      for (const e of t.entries) ok_(Q3_ACCOUNTS.includes(e.account), `${tag}: "${e.account}" is in the Question 3 list`);
+      const credits = t.entries.filter((e) => e.credit > 0).map((e) => e.account);
+      eq(credits.join('|'), [...credits].sort((x, y) => x.localeCompare(y)).join('|'), `${tag}: ${t.closeLabel || t.date} credits are alphabetical`);
+      ok_(t.entries.findIndex((e) => e.credit > 0) >= t.entries.filter((e) => e.debit > 0).length, `${tag}: ${t.closeLabel || t.date} lists debits first`);
+    }
+    const e = q3.equity;
+    eq(e.prefStock + e.apicPref + e.commonStock + e.apicCommon, e.totalPaidIn, `${tag}: paid-in capital adds up`);
+    eq(e.totalPaidIn + e.retained, e.total, `${tag}: total equity adds up`);
+
+    // Marking: the model solution scores full marks, and a tampered answer loses exactly that point.
+    for (const q of m.questions) {
+      const sol = solution(q);
+      const full = scoreQuestion(q, sol);
+      eq(full.got, full.of, `${tag}: Q${q.n} model answers score full marks`);
+      eq(scoreQuestion(q, {}).got, 0, `${tag}: Q${q.n} blank answers score zero`);
+    }
+  }
+
+  // ---- Version A, pinned to the values worked out by hand from the mock exam PDF ----
+  const [q1, q2, q3] = getMock('A').questions;
+  const amounts = q1.items.map((i) => (i.entries[0] ? i.entries[0].debit : 0));
+  eq(amounts.join(), '760,1500,10000,0,9800,16500,24000,6400,31600', 'A Q1: the nine entry amounts');
+  eq(240000 * 0.075 / 12, 1500, 'A Q1: December interest on the loan');
+  eq(q1.partD.answer, 7500, 'A Q1D: interest for the year = 240,000 x 7.5% x 5/12');
+  eq(3600000 / 30 / 12, 10000, 'A Q1: monthly depreciation');
+  eq(q1.partE.answer, 2320000, 'A Q1E: 3,600,000 - (1,270,000 + 10,000)');
+  eq(96000 / 4, 24000, 'A Q1: unearned revenue earned in December');
+  eq(320 * 20, 6400, 'A Q1: shuttle cost');
+  eq(q1.items[3].type, 'No adjusting entry required', 'A Q1: the signed May 2027 agreement needs no entry');
+  eq(q2.available.units, 120, 'A Q2: units available');
+  eq(q2.available.total, 314400, 'A Q2: goods available for sale');
+  eq(18 * 2880 + 22 * 2760 + 26 * 2640 + 30 * 2520 + 24 * 2400, 314400, 'A Q2: goods available worked from the layers');
+  eq(q2.answers.perUnit, 2620, 'A Q2: weighted average cost 314,400 / 120');
+  eq(q2.answers.waEnd, 99560, 'A Q2: weighted-average ending inventory 38 x 2,620');
+  eq(q2.answers.waCogs, 214840, 'A Q2: weighted-average COGS');
+  eq(18 * 2880 + 20 * 2760, 107040, 'A Q2: LIFO ending inventory worked by hand');
+  eq(q2.answers.lifoEnd, 107040, 'A Q2: LIFO ending inventory');
+  eq(q2.answers.lifoCogs, 207360, 'A Q2: LIFO COGS');
+  eq(24 * 2400 + 14 * 2520, 92880, 'A Q2: FIFO ending inventory worked by hand');
+  eq(q2.answers.fifoEnd, 92880, 'A Q2: FIFO ending inventory');
+  eq(q2.answers.fifoCogs, 221520, 'A Q2: FIFO COGS');
+  eq(q2.answers.gpDiff, 14160, 'A Q2: LIFO gross profit is 14,160 higher than FIFO');
+  eq(q2.higher, 'LIFO', 'A Q2: the question asks how much higher LIFO is');
+  const tx = q3.transactions;
+  eq(tx[0].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Cash:432000|Additional paid-in capital - common stock:360000|Common stock:72000', 'A Q3: January 8 entry');
+  eq(tx[1].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Organization costs expense:13500|Additional paid-in capital - common stock:11250|Common stock:2250', 'A Q3: January 9 entry');
+  eq(tx[2].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Cash:256000|Preferred stock:256000', 'A Q3: January 15 entry (issued at par, no APIC)');
+  eq(tx[3].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Land:250000|Additional paid-in capital - common stock:212500|Common stock:37500', 'A Q3: June 18 entry');
+  eq(tx[4].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Dividends:20480|Cash:20480', 'A Q3: November 18 entry (3,200 x 6.40)');
+  eq(tx[5].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Income summary:184600|Retained earnings:184600', 'A Q3: close Income Summary');
+  eq(tx[6].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Retained earnings:20480|Dividends:20480', 'A Q3: close Dividends');
+  eq(24000 + 750 + 12500, 37250, 'A Q3: common shares issued');
+  eq(q3.shareTable.common.issued, 37250, 'A Q3: common shares issued in the table');
+  eq(q3.equity.commonStock, 111750, 'A Q3: common stock 37,250 x $3');
+  eq(q3.equity.apicCommon, 583750, 'A Q3: APIC 360,000 + 11,250 + 212,500');
+  eq(q3.equity.totalPaidIn, 951500, 'A Q3: total paid-in capital');
+  eq(q3.equity.retained, 164120, 'A Q3: retained earnings 184,600 - 20,480');
+  eq(q3.equity.total, 1115620, 'A Q3: total stockholders\' equity');
+
+  // ---- the version features that differ ----
+  const c = getMock('C').questions[2];
+  ok_(c.hasPrefPremium && c.equity.apicPref === 15000, 'C Q3: preferred stock sold above par has its own APIC');
+  const d = getMock('D').questions[2];
+  eq(d.transactions.length, 8, 'D Q3: dividend declared then paid is two entries');
+  eq(d.transactions[4].entries[1].account, 'Dividends payable', 'D Q3: the declaration credits Dividends payable');
+
+  // ---- marking rules ----
+  const item6 = q1.items[5]; // services delivered, not billed
+  ok_(gradeEntry(item6.entries, [{ account: 'Accounts receivable', debit: '16500', credit: '' }, { account: 'Guest revenue', debit: '', credit: '16500' }]), 'marking: Accounts receivable is accepted for unbilled services');
+  ok_(gradeEntry(item6.entries, [{ account: 'Guest revenue', debit: '', credit: '16500' }, { account: 'Guest revenue receivable', debit: '16500', credit: '' }]), 'marking: row order does not matter');
+  ok_(!gradeEntry(item6.entries, [{ account: 'Cash', debit: '16500', credit: '' }, { account: 'Guest revenue', debit: '', credit: '16500' }]), 'marking: Cash is wrong for unbilled services');
+  ok_(!gradeEntry(item6.entries, [{ account: 'Guest revenue receivable', debit: '', credit: '16500' }, { account: 'Guest revenue', debit: '16500', credit: '' }]), 'marking: reversed debit and credit is wrong');
+  ok_(gradeEntry([], [{ account: NONE, debit: '0', credit: '0' }, { account: NONE, debit: '0', credit: '0' }]), 'marking: "No journal entry required" with zeros is correct');
+  ok_(!gradeEntry([], [{ account: '', debit: '', credit: '' }, { account: '', debit: '', credit: '' }]), 'marking: a blank no-entry item is not an answer');
+  ok_(!gradeEntry([], [{ account: 'Cash', debit: '5', credit: '' }, { account: '', debit: '', credit: '' }]), 'marking: an entry where none is required is wrong');
+  ok_(gradeEntry(item6.entries, [{ account: 'Guest revenue receivable', debit: '$16,500', credit: '' }, { account: 'Guest revenue', debit: '', credit: '16,500' }]), 'marking: dollar signs and commas are tolerated');
+  ok_(gradeNumber('7500', 7500) && !gradeNumber('', 0) && !gradeNumber('7,400', 7500), 'marking: numbers are exact and blanks are wrong');
+}

@@ -173,6 +173,8 @@ export const courses = [
       'Read financial statements, understand how the numbers are built, and use them to plan and decide.',
     universe: 'ironhawks',
     syllabusDate: '18 September 2026',
+    // Exam practice: mock exams in the instructor's style (src/data/accounting/mock-exams.js).
+    mockSets: true,
     overview: [
       { label: 'Format', text: '36 in-class hours plus 6 hours of asynchronous activities on the Connect platform.' },
       { label: 'Continuous assessment (60%)', text: 'Class participation and engagement (40%, mostly the weekly Connect activities) and a group project (60%): a financial analysis of a listed company of your choice, with statements, ratios, benchmarking, an Excel file and a one-page AI reflection.' },
