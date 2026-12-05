@@ -609,22 +609,24 @@ function buildQ3(cfg) {
 
 // ====================================================================================================== QUESTION 4
 // The statement of cash flows, indirect method. Every answer is worked out from the facts, never typed in.
-export const CF_CLASSES = ['Operating', 'Investing', 'Financing', 'Noncash'];
+export const CF_CLASSES = ['Operating', 'Investing', 'Financing'];
 export const CF_CLASS_LABEL = {
   Operating: 'Operating',
   Investing: 'Investing',
   Financing: 'Financing',
-  Noncash: 'Noncash (disclosed, not in the body of the statement)',
 };
 export const CF_CLASS_MEANING = {
   Operating: 'The day-to-day business: cash from customers, cash paid to staff, suppliers and tax. Anything that goes through net income.',
-  Investing: 'Buying and selling long-lived assets such as equipment, land and buildings.',
+  Investing: 'Buying and selling long-lived assets and investments, such as equipment, buildings and marketable securities, and making or collecting loans.',
   Financing: 'Money between the business and its lenders and owners: borrowing, repaying principal, issuing stock and paying dividends.',
-  Noncash: 'A big investing or financing event with no cash in it, such as buying land by issuing shares. It is disclosed separately.',
 };
 const CF_ITEMS = {
   customers: ['Cash received from customers for services', 'Operating', 'Cash from customers for the work the business does is the heart of operating activities.'],
-  employees: ['Cash paid to employees for wages', 'Operating', 'Paying staff is a day-to-day cost of running the business, so it is operating.'],
+  opex: ['Cash paid for operating expenses', 'Operating', 'Paying the day-to-day costs of running the business is operating.'],
+  buySec: ['Purchase of marketable securities for cash', 'Investing', 'Buying investments is investing.'],
+  sellSec: ['Proceeds from the sale of marketable securities', 'Investing', 'Selling investments is investing, even when the sale makes a gain.'],
+  loanMade: ['Cash loaned to borrowers (notes receivable)', 'Investing', 'Lending money to others is investing.'],
+  loanColl: ['Collection of loans made to borrowers', 'Investing', 'Collecting a loan you made is investing.'],
   taxes: ['Cash paid for income taxes', 'Operating', 'Income tax is an expense in net income, so the cash that pays it is operating.'],
   buyEquip: ['Purchase of equipment for cash', 'Investing', 'Buying a long-lived asset is investing.'],
   sale: ['Proceeds from the sale of equipment', 'Investing', 'Selling a long-lived asset is investing, even when the sale makes a gain or a loss.'],
@@ -636,22 +638,22 @@ const CF_ITEMS = {
 // What a change in a current item does to the cash picture, in plain words.
 const WC = {
   ar: { label: 'accounts receivable', asset: true },
-  prepaid: { label: 'prepaid insurance', asset: true },
+  prepaid: { label: 'prepaid operating expenses', asset: true },
   ap: { label: 'accounts payable', asset: false },
-  unearned: { label: 'unearned revenue', asset: false },
-  salaries: { label: 'salaries payable', asset: false },
+  inventory: { label: 'inventory', asset: true },
+  accrued: { label: 'accrued liabilities for operating expenses', asset: false },
 };
 const WC_WHY = {
   'ar:increase': 'Sales on credit are already in net income, but the cash has not come in yet. Subtract.',
   'ar:decrease': 'Customers paid what they owed from earlier, so cash is higher than revenue. Add.',
-  'prepaid:increase': 'More cash went out for insurance than was expensed this year. Subtract.',
-  'prepaid:decrease': 'Some prepaid insurance was used up and expensed without any cash leaving this year. Add.',
+  'prepaid:increase': 'More cash went out for prepayments than was expensed this year. Subtract.',
+  'prepaid:decrease': 'Some prepaid costs were used up and expensed without any cash leaving this year. Add.',
   'ap:increase': 'Costs were recorded but not yet paid, so less cash left than the expense. Add.',
   'ap:decrease': 'More was paid to suppliers than was expensed, so more cash left. Subtract.',
-  'unearned:increase': 'Cash came in before it was earned, so cash is higher than revenue. Add.',
-  'unearned:decrease': 'Revenue was earned from cash received earlier, so revenue is higher than cash. Subtract.',
-  'salaries:increase': 'Wages were expensed but not yet paid. Add.',
-  'salaries:decrease': 'More wages were paid than were expensed this year, because earlier wages were paid off. Subtract.',
+  'inventory:increase': 'More was spent on inventory than went out through cost of goods sold, so more cash left. Subtract.',
+  'inventory:decrease': 'Less was spent on inventory than went out through cost of goods sold, so less cash left. Add.',
+  'accrued:increase': 'Expenses were recorded but not yet paid. Add.',
+  'accrued:decrease': 'More was paid than was expensed this year, because earlier accruals were paid off. Subtract.',
 };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const plusMinus = (terms) => terms.map(([sign, n], i) => (i === 0 ? `${sign < 0 ? '−' : ''}${num(n)}` : `${sign < 0 ? '−' : '+'} ${num(n)}`)).join(' ');
@@ -690,12 +692,10 @@ function buildQ4(cfg) {
     { title: 'Income and the equipment sale', lines: [`Net income was ${money(cfg.netIncome)}. Depreciation expense was ${money(cfg.depreciation)}.`, `Equipment with a book value of ${money(cfg.sale.bookValue)} was sold for ${money(cfg.sale.proceeds)} cash.`] },
     { title: 'Changes in current items during the year', lines: cfg.changes.map(([kind, dir, amount]) => `${cap(WC[kind].label)} ${dir === 'increase' ? 'increased' : 'decreased'} by ${money(amount)}.`) },
     { title: 'Other cash transactions', lines: factsOther },
-    { title: 'Noncash event and opening cash', lines: [`${cfg.noncash.sentence} No cash was involved.`, `Cash at January 1, 2026 was ${money(cfg.beginningCash)}.`] },
+    { title: 'Opening cash', lines: [`Cash at January 1, 2026 was ${money(cfg.beginningCash)}.`] },
   ];
   const classify = cfg.classify.map((key, i) => {
-    const [text, answer, why] = key === 'noncash'
-      ? [cfg.noncash.label, 'Noncash', 'No cash changed hands, so it is not in any of the three sections. It is disclosed separately because it is a significant investing and financing event.']
-      : CF_ITEMS[key];
+    const [text, answer, why] = CF_ITEMS[key];
     return { n: i + 1, key, text, answer, why };
   });
 
@@ -716,7 +716,6 @@ function buildQ4(cfg) {
     `Loan principal repaid: −${money(cfg.repay)}.`,
     `Dividends paid: −${money(cfg.dividends)}.`,
     `Net cash from financing activities = ${plusMinus(finTerms)} = ${money(financing)}.`,
-    `The ${cfg.noncash.short} is not in this total because no cash moved.`,
   ];
   const cashLines = [
     `Net change in cash = ${num(operating)} ${investing < 0 ? '−' : '+'} ${num(Math.abs(investing))} ${financing < 0 ? '−' : '+'} ${num(Math.abs(financing))} = ${money(change)}.`,
@@ -1210,10 +1209,9 @@ const EXTRA = {
       company: 'Northpeak Ski Lodge, Inc.',
       intro: CF_INTRO('Northpeak Ski Lodge, Inc.', 'a fictional ski lodge in Colorado'),
       netIncome: 142000, depreciation: 46000, sale: { bookValue: 30000, proceeds: 22000 },
-      changes: [['ar', 'increase', 18000], ['prepaid', 'decrease', 3000], ['ap', 'increase', 9000], ['unearned', 'decrease', 14000], ['salaries', 'increase', 4000]],
+      changes: [['ar', 'increase', 18000], ['prepaid', 'decrease', 3000], ['ap', 'increase', 9000], ['inventory', 'increase', 14000], ['accrued', 'increase', 4000]],
       buyEquip: 120000, note: 60000, repay: 25000, stock: 50000, dividends: 40000, beginningCash: 86000,
-      noncash: { label: 'Land acquired by issuing common stock', sentence: 'Land was acquired by issuing common stock valued at $70,000.', short: 'land acquired with stock' },
-      classify: ['customers', 'buyEquip', 'sale', 'note', 'noncash', 'dividends', 'repay', 'taxes'],
+      classify: ['customers', 'buyEquip', 'sale', 'note', 'buySec', 'dividends', 'repay', 'taxes'],
     },
     q5: {
       company: 'Harborline Sailing Club',
@@ -1251,10 +1249,9 @@ const EXTRA = {
       company: 'Redwood Trail Adventures, Inc.',
       intro: CF_INTRO('Redwood Trail Adventures, Inc.', 'a fictional zipline and hiking park in northern California'),
       netIncome: 96000, depreciation: 38000, sale: { bookValue: 12000, proceeds: 17000 },
-      changes: [['ar', 'decrease', 7000], ['prepaid', 'increase', 4000], ['ap', 'decrease', 6000], ['unearned', 'increase', 11000], ['salaries', 'decrease', 2000]],
+      changes: [['ar', 'decrease', 7000], ['prepaid', 'increase', 4000], ['ap', 'decrease', 6000], ['inventory', 'decrease', 11000], ['accrued', 'decrease', 2000]],
       buyEquip: 85000, note: 40000, repay: 30000, stock: 0, dividends: 25000, beginningCash: 64000,
-      noncash: { label: 'Storage building acquired by issuing common stock', sentence: 'A storage building was acquired by issuing common stock valued at $90,000.', short: 'storage building acquired with stock' },
-      classify: ['dividends', 'employees', 'sale', 'noncash', 'repay', 'buyEquip', 'note', 'customers'],
+      classify: ['dividends', 'opex', 'sale', 'loanColl', 'repay', 'buyEquip', 'note', 'customers'],
     },
     q5: {
       company: 'Timberline Cycling Club',
@@ -1292,10 +1289,9 @@ const EXTRA = {
       company: 'Coastal Surf Academy, Inc.',
       intro: CF_INTRO('Coastal Surf Academy, Inc.', 'a fictional surf school in Santa Cruz, California'),
       netIncome: 58000, depreciation: 24000, sale: { bookValue: 15000, proceeds: 9000 },
-      changes: [['ar', 'increase', 9000], ['prepaid', 'decrease', 2000], ['ap', 'increase', 5000], ['unearned', 'decrease', 8000], ['salaries', 'decrease', 3000]],
+      changes: [['ar', 'increase', 9000], ['prepaid', 'decrease', 2000], ['ap', 'increase', 5000], ['inventory', 'increase', 8000], ['accrued', 'decrease', 3000]],
       buyEquip: 60000, note: 35000, repay: 20000, stock: 30000, dividends: 15000, beginningCash: 22000,
-      noncash: { label: 'Land acquired by issuing common stock', sentence: 'Land was acquired by issuing common stock valued at $40,000.', short: 'land acquired with stock' },
-      classify: ['stock', 'buyEquip', 'taxes', 'sale', 'noncash', 'repay', 'dividends', 'customers'],
+      classify: ['stock', 'buyEquip', 'taxes', 'sale', 'sellSec', 'repay', 'dividends', 'customers'],
     },
     q5: {
       company: 'Westport Dance Studio',
@@ -1333,10 +1329,9 @@ const EXTRA = {
       company: 'Pinnacle Fitness Clubs, Inc.',
       intro: CF_INTRO('Pinnacle Fitness Clubs, Inc.', 'a fictional chain of fitness clubs in Arizona'),
       netIncome: 210000, depreciation: 92000, sale: { bookValue: 40000, proceeds: 46000 },
-      changes: [['ar', 'increase', 25000], ['prepaid', 'increase', 5000], ['ap', 'decrease', 12000], ['unearned', 'increase', 18000], ['salaries', 'increase', 7000]],
+      changes: [['ar', 'increase', 25000], ['prepaid', 'increase', 5000], ['ap', 'decrease', 12000], ['inventory', 'decrease', 18000], ['accrued', 'increase', 7000]],
       buyEquip: 350000, note: 120000, repay: 45000, stock: 0, dividends: 60000, beginningCash: 128000,
-      noncash: { label: 'Parking lot acquired by issuing common stock', sentence: 'A parking lot was acquired by issuing common stock valued at $150,000.', short: 'parking lot acquired with stock' },
-      classify: ['employees', 'note', 'buyEquip', 'dividends', 'noncash', 'sale', 'customers', 'repay'],
+      classify: ['opex', 'note', 'buyEquip', 'dividends', 'loanMade', 'sale', 'customers', 'repay'],
     },
     q5: {
       company: 'Lakeshore Kayak Rentals',
