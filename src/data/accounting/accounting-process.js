@@ -170,21 +170,56 @@ export const accountingProcessTopic = {
     },
     {
       kicker: 'Why adjust?',
-      title: 'Four kinds of adjusting entry',
+      title: 'Why the books need adjusting',
       blocks: [
         {
           type: 'p',
-          text: 'Some events touch more than one period. At period end the books are adjusted so the right revenue and expense land in the right period. Every adjusting entry affects **one income-statement account and one balance-sheet account**.',
+          text: 'Adjusting entries are not busywork. They put three accounting ideas into practice. Read the chain from top to bottom:',
         },
         {
-          type: 'table',
-          head: ['Type', 'In plain words', 'Entry', 'In DEALER terms'],
-          rows: [
-            ['Deferred expense', '“I paid, but have not used it up yet.”', 'Debit expense, credit asset', 'E goes up (debit), A goes down (credit)'],
-            ['Deferred revenue', '“I got paid, but have not done the work yet.”', 'Debit liability, credit revenue', 'L goes down (debit), R goes up (credit)'],
-            ['Accrued expense', '“I used it, but have not paid yet.”', 'Debit expense, credit liability', 'E goes up (debit), L goes up (credit)'],
-            ['Accrued revenue', '“I did the work, but have not been paid yet.”', 'Debit asset (receivable), credit revenue', 'A goes up (debit), R goes up (credit)'],
+          type: 'flow',
+          items: [
+            { title: '1. Time period assumption', text: 'Results are reported for set periods, such as a month or a year.' },
+            { title: '2. Revenue recognition principle', text: 'Revenue goes in the period it is **delivered**, not when cash arrives.' },
+            { title: '3. Expense recognition principle', text: 'Expenses go in the period the effort was made, not when paid. Costs like interest go in the period **incurred**.' },
+            { title: '4. Result: revenue and expense recognition under IFRS', text: 'Every revenue and expense lands in the right period. Adjusting entries make it so.' },
           ],
+        },
+        {
+          type: 'callout',
+          title: 'In one sentence',
+          text: 'Cut time into periods, then put each revenue in the period it was **earned** and each expense in the period it was **used**, whatever day the cash moved.',
+        },
+      ],
+    },
+    {
+      kicker: 'Sort every entry',
+      title: 'Deferrals and accruals: four kinds of adjusting entry',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Adjusting entries come in **two classes**, and each class has **two subtypes**, so there are four in total. Every one touches **one income-statement account and one balance-sheet account**.',
+        },
+        {
+          type: 'columns',
+          items: [
+            { title: 'Deferral', text: 'The **cash moved first**. The revenue or expense is recognized **later**.' },
+            { title: 'Accrual', text: 'The **revenue or expense is recognized first**. The cash moves **later**.' },
+          ],
+        },
+        {
+          type: 'columns',
+          items: [
+            { title: 'Deferral 1: deferred expense', text: '“I paid, but have not used it up yet.” **Entry:** debit expense, credit asset (or its contra account). **DEALER:** E up, A down. **Exam wording:** converting assets to expenses. Also called a prepaid expense.' },
+            { title: 'Deferral 2: deferred revenue', text: '“I got paid, but have not done the work yet.” **Entry:** debit liability, credit revenue. **DEALER:** L down, R up. **Exam wording:** converting liabilities to revenue. Also called unearned revenue.' },
+            { title: 'Accrual 1: accrued revenue', text: '“I did the work, but have not been paid yet.” **Entry:** debit asset (receivable), credit revenue. **DEALER:** A up, R up. **Exam wording:** accruing uncollected revenue.' },
+            { title: 'Accrual 2: accrued expense', text: '“I used it, but have not paid yet.” **Entry:** debit expense, credit liability (payable). **DEALER:** E up, L up. **Exam wording:** accruing unpaid expenses.' },
+          ],
+        },
+        {
+          type: 'callout',
+          title: 'Sort any event with two questions',
+          text: '**1. Did cash move before the revenue or expense was earned or used?** Yes: deferral. No: accrual. **2. Is it a revenue or an expense?** That picks the subtype. If nothing has been delivered or used and no cash has moved (a signed agreement, say), the answer is **no adjusting entry**.',
         },
       ],
     },
