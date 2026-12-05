@@ -1,5 +1,5 @@
 // Accounting mock exams: every version balances, matches hand-worked values (version A), and is marked correctly.
-import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS } from '../../src/data/accounting/mock-exams.js';
+import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER } from '../../src/data/accounting/mock-exams.js';
 import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
 import { courses } from '../../src/data/index.js';
 
@@ -102,6 +102,32 @@ export default function ({ eq, ok_ }) {
   const d = getMock('D').questions[2];
   eq(d.transactions.length, 8, 'D Q3: dividend declared then paid is two entries');
   eq(d.transactions[4].entries[1].account, 'Dividends payable', 'D Q3: the declaration credits Dividends payable');
+
+
+  // ---- DEALER: every account used is classified, and the explanation names the right side ----
+  eq(DEALER.debit.map((x) => x[0]).join(''), 'DEA', 'DEALER: the debit side is D, E, A');
+  eq(DEALER.credit.map((x) => x[0]).join(''), 'LER', 'DEALER: the credit side is L, E, R');
+  eq(TYPE_TEST.filter((t) => t.dealer).length, 5, 'DEALER: every adjustment type has a DEALER line');
+  for (const m of mockExams) {
+    for (const q of m.questions) {
+      const entries = q.kind === 'adjusting' ? q.items : q.kind === 'equity' ? q.transactions : [];
+      for (const it of entries) {
+        ok_(Array.isArray(it.dealer) && it.dealer.length === Math.max(1, it.entries.length), `DEALER ${m.id}: one sentence per line of ${it.n ?? it.date}`);
+        for (const e of it.entries) {
+          ok_(ACCOUNT_KIND[e.account], `DEALER ${m.id}: "${e.account}" is classified`);
+          const line = it.dealer[it.entries.indexOf(e)];
+          ok_(line.endsWith(e.debit > 0 ? 'So: Debit.' : 'So: Credit.'), `DEALER ${m.id}: the sentence for ${e.account} ends with the side used`);
+        }
+      }
+    }
+  }
+  const cashLine = getMock('A').questions[2].transactions[0].dealer[0];
+  ok_(/asset/.test(cashLine) && /DEA/.test(cashLine) && /goes up/.test(cashLine), 'DEALER: Cash debited is an asset that goes up');
+  const prepaid = getMock('B').questions[0].items[0].dealer[1];
+  ok_(/asset/.test(prepaid) && /goes down/.test(prepaid) && prepaid.endsWith('So: Credit.'), 'DEALER: Prepaid insurance credited is an asset that goes down');
+  const unearned = getMock('A').questions[0].items[6].dealer[0];
+  ok_(/liability/.test(unearned) && /goes down/.test(unearned) && unearned.endsWith('So: Debit.'), 'DEALER: Unearned revenue debited is a liability that goes down');
+  ok_(/contra-asset/.test(getMock('A').questions[0].items[2].dealer[1]), 'DEALER: accumulated depreciation is explained as a contra-asset');
 
   // ---- marking rules ----
   const item6 = q1.items[5]; // services delivered, not billed

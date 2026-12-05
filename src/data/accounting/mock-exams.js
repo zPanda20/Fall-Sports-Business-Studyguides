@@ -44,6 +44,58 @@ const WORD = { 2: 'two', 3: 'three', 4: 'four', 5: 'five', 6: 'six', 7: 'seven',
 const dr = (account, amount, alt) => ({ account, debit: amount, credit: 0, alt });
 const cr = (account, amount, alt) => ({ account, debit: 0, credit: amount, alt });
 
+
+// ====================================================================================================== DEALER
+// The memory trick for which side of an account makes it grow:
+//   DEA (Dividends, Expenses, Assets) grow with a debit.   LER (Liabilities, Equity, Revenue) grow with a credit.
+// To make an account shrink, use the opposite side.
+export const DEALER = {
+  debit: [['D', 'Dividends'], ['E', 'Expenses'], ['A', 'Assets']],
+  credit: [['L', 'Liabilities'], ['E', 'Equity'], ['R', 'Revenue']],
+};
+const KIND = {
+  asset: { name: 'an asset', letter: 'A', normal: 'Debit' },
+  expense: { name: 'an expense', letter: 'E', normal: 'Debit' },
+  dividends: { name: 'a dividends account', letter: 'D', normal: 'Debit' },
+  liability: { name: 'a liability', letter: 'L', normal: 'Credit' },
+  equity: { name: 'part of equity', letter: 'E', normal: 'Credit' },
+  revenue: { name: 'revenue', letter: 'R', normal: 'Credit' },
+};
+// What each account is, so the entry can be explained with DEALER.
+export const ACCOUNT_KIND = {
+  Cash: 'asset', 'Interest receivable': 'asset', 'Accounts receivable': 'asset', 'Notes receivable': 'asset', Buildings: 'asset', Land: 'asset',
+  'Prepaid insurance': 'asset', Supplies: 'asset', 'Guest revenue receivable': 'asset', 'Passenger revenue receivable': 'asset',
+  'Accumulated depreciation - buildings': 'contra',
+  'Interest payable': 'liability', 'Salaries payable': 'liability', 'Accounts payable': 'liability', 'Income tax payable': 'liability', 'Notes payable': 'liability',
+  'Unearned guest revenue': 'liability', 'Unearned passenger revenue': 'liability', 'Dividends payable': 'liability',
+  'Interest revenue': 'revenue', 'Guest revenue': 'revenue', 'Passenger revenue': 'revenue',
+  'Interest expense': 'expense', 'Depreciation expense - buildings': 'expense', 'Salaries expense': 'expense', 'Income tax expense': 'expense',
+  'Insurance expense': 'expense', 'Supplies expense': 'expense', 'Shuttle rental expense': 'expense', 'Tug rental expense': 'expense',
+  'Valet service expense': 'expense', 'Organization costs expense': 'expense',
+  'Common stock': 'equity', 'Preferred stock': 'equity', 'Additional paid-in capital - common stock': 'equity',
+  'Additional paid-in capital - preferred stock': 'equity', 'Retained earnings': 'equity', 'Treasury stock': 'equity',
+  Dividends: 'dividends', 'Income summary': 'summary',
+};
+
+// One plain sentence per line of an entry: what the account is, which side makes it grow, and why that side is used.
+export function dealer(entries) {
+  if (!entries.length) return ['There is no entry, so there is no debit or credit to choose.'];
+  return entries.map((e) => {
+    const side = e.debit > 0 ? 'Debit' : 'Credit';
+    const kind = ACCOUNT_KIND[e.account];
+    if (kind === 'contra') {
+      return `${e.account} is a contra-asset: it sits against Buildings and works like the opposite of an asset. It grows with a Credit, and growing it lowers the building's book value. So: ${side}.`;
+    }
+    if (kind === 'summary') {
+      return `${e.account} is a temporary account. After the revenue and expenses were closed, it holds net income as a credit balance. A Debit clears it to zero. So: ${side}.`;
+    }
+    const k = KIND[kind];
+    const group = k.normal === 'Debit' ? 'DEA, the debit side' : 'LER, the credit side';
+    const grows = side === k.normal;
+    return `${e.account} is ${k.name} (the ${k.letter} in ${group}). It ${grows ? 'goes up, and an increase uses its own side' : 'goes down, and a decrease uses the opposite side'}. So: ${side}.`;
+  });
+}
+
 // ====================================================================================================== QUESTION 1
 // Each template builds one numbered item: the text shown, the entry, the type, and a plain-language explanation.
 // `c` holds the names this business uses for its own revenue accounts.
@@ -216,6 +268,7 @@ function buildQ1(cfg) {
       ...t,
       effects: EFFECTS[t.type],
       typeWhy: TYPE_WHY[t.type],
+      dealer: dealer(t.entries),
     };
   });
   const loanItem = items.find((x) => x.loan);
@@ -273,11 +326,11 @@ export const EFFECT_WHY = {
 
 // The decision test used to pick a type: ask what has happened to the cash and to the work.
 export const TYPE_TEST = [
-  { type: 'Accruing uncollected revenue', test: 'The work is done, the money has not arrived, and nothing is recorded.', shape: 'Debit a receivable, credit revenue' },
-  { type: 'Accruing unpaid expenses', test: 'The cost was used, it has not been paid, and nothing is recorded.', shape: 'Debit an expense, credit a payable' },
-  { type: 'Converting assets to expenses', test: 'Something was paid for or owned earlier, and part of it has now been used up.', shape: 'Debit an expense, credit the asset' },
-  { type: 'Converting liabilities to revenue', test: 'Cash was received earlier, and part of the work has now been done.', shape: 'Debit the liability, credit revenue' },
-  { type: 'No adjusting entry required', test: 'Only a promise has been made. No cash moved and no work was done.', shape: 'No entry' },
+  { type: 'Accruing uncollected revenue', test: 'The work is done, the money has not arrived, and nothing is recorded.', shape: 'Debit a receivable, credit revenue', dealer: 'Assets go up (A, debit). Revenue goes up (R, credit).' },
+  { type: 'Accruing unpaid expenses', test: 'The cost was used, it has not been paid, and nothing is recorded.', shape: 'Debit an expense, credit a payable', dealer: 'Expenses go up (E, debit). Liabilities go up (L, credit).' },
+  { type: 'Converting assets to expenses', test: 'Something was paid for or owned earlier, and part of it has now been used up.', shape: 'Debit an expense, credit the asset', dealer: 'Expenses go up (E, debit). Assets go down (A, so credit).' },
+  { type: 'Converting liabilities to revenue', test: 'Cash was received earlier, and part of the work has now been done.', shape: 'Debit the liability, credit revenue', dealer: 'Liabilities go down (L, so debit). Revenue goes up (R, credit).' },
+  { type: 'No adjusting entry required', test: 'Only a promise has been made. No cash moved and no work was done.', shape: 'No entry', dealer: 'Nothing to debit or credit.' },
 ];
 
 const BASE_ACCOUNTS = [
@@ -506,6 +559,8 @@ function buildQ3(cfg) {
     working: [`Dividends balance = ${money(dividend)}.`],
     mistake: `Closing Dividends through Income Summary. Dividends are not an expense, so they go straight to Retained earnings.`,
   });
+
+  for (const t of tx) t.dealer = dealer(t.entries);
 
   const prefStock = cfg.prefIssue.shares * p.par;
   const commonStock = commonShares * par;

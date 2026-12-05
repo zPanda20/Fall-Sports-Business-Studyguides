@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { EFFECT_WHY, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
-import { EntryTable, Explain, EffectChips } from './MockExplain.jsx';
+import { DEALER, EFFECT_WHY, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
+import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
 
 // The guided mock exam: the same three questions, taken one small step at a time. Each step shows the question
 // text, says what is going on in plain words, lets you try it on paper, then reveals the answer and the working.
@@ -60,6 +60,43 @@ function buildSteps(exam) {
 
   // ---- Question 1
   steps.push({
+    key: 'dealer',
+    group: `Question 1 · ${q1.title}`,
+    title: 'DEALER: which side makes an account grow',
+    body: () => (
+      <>
+        <p>Every journal entry needs a debit and a credit, and the hardest part is knowing which is which. Use the memory trick <b>DEALER</b>. Split it as <b>DEA</b> and <b>LER</b>.</p>
+        <div className="mock-scroll">
+          <table className="mock-data-table mock-dealer-table">
+            <thead>
+              <tr><th scope="col">DEA: grows with a DEBIT (left side)</th><th scope="col">LER: grows with a CREDIT (right side)</th></tr>
+            </thead>
+            <tbody>
+              {DEALER.debit.map(([letter, name], n) => (
+                <tr key={letter + name}>
+                  <td><b>{letter}</b> · {name}</td>
+                  <td><b>{DEALER.credit[n][0]}</b> · {DEALER.credit[n][1]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Explain>
+          <p><strong>To make an account shrink, use the opposite side.</strong> Cash is an asset, so a debit raises it and a credit lowers it. A payable is a liability, so a credit raises it and a debit lowers it.</p>
+          <p><strong>Debit and credit are just left and right.</strong> They do not mean good or bad.</p>
+          <p><strong>Use it on adjusting entries.</strong> Every adjusting entry has one income statement account (an E or an R) and one balance sheet account (an A or an L). That is why there are only four patterns:</p>
+          <ul className="mock-working">
+            {TYPE_TEST.slice(0, 4).map((t) => (
+              <li key={t.type}><b>{t.type}.</b> {t.dealer}</li>
+            ))}
+          </ul>
+          <p><strong>Two special cases.</strong> <b>Accumulated depreciation</b> is a contra-asset, so it behaves like the opposite of an asset: a credit makes it bigger. <b>Dividends</b> is a D, so a debit raises it, and it is closed to Retained earnings at year end.</p>
+        </Explain>
+      </>
+    ),
+  });
+
+  steps.push({
     key: 'q1-types',
     group: `Question 1 · ${q1.title}`,
     title: 'The five types of adjusting entry, and how to tell them apart',
@@ -69,11 +106,11 @@ function buildSteps(exam) {
         <div className="mock-scroll">
           <table className="mock-data-table mock-type-table">
             <thead>
-              <tr><th scope="col">Type</th><th scope="col">How to spot it</th><th scope="col">The entry</th></tr>
+              <tr><th scope="col">Type</th><th scope="col">How to spot it</th><th scope="col">The entry</th><th scope="col">DEALER</th></tr>
             </thead>
             <tbody>
               {TYPE_TEST.map((t) => (
-                <tr key={t.type}><th scope="row">{t.type}</th><td>{t.test}</td><td>{t.shape}</td></tr>
+                <tr key={t.type}><th scope="row">{t.type}</th><td>{t.test}</td><td>{t.shape}</td><td>{t.dealer}</td></tr>
               ))}
             </tbody>
           </table>
@@ -97,6 +134,7 @@ function buildSteps(exam) {
         <>
           <p><strong>Type: {it.type}.</strong> {it.typeWhy}</p>
           <EntryTable entries={it.entries} />
+          <DealerBox lines={it.dealer} />
           <Explain working={it.working} />
           <div className="mock-effects-block">
             <strong>Financial statement effects</strong>
@@ -266,6 +304,7 @@ function buildSteps(exam) {
             <li><b>Services or land instead of cash:</b> debit the expense or the land, at the agreed value of what you got or gave.</li>
             <li><b>Organizing the company is a cost, not an asset:</b> debit Organization costs expense.</li>
             <li><b>Credits in one entry:</b> list them alphabetically, as the instructions ask. APIC comes before Common stock.</li>
+            <li><b>DEALER still applies.</b> Cash, Land and Dividends grow with a debit. Common stock, preferred stock, APIC and Retained earnings are equity (the E in LER), so they grow with a credit.</li>
           </ul>
         </Explain>
       </>
@@ -281,6 +320,7 @@ function buildSteps(exam) {
       reveal: () => (
         <>
           <EntryTable entries={t.entries} date={t.closeLabel ? undefined : t.date} />
+          <DealerBox lines={t.dealer} />
           <Explain working={t.working} mistake={t.mistake} />
         </>
       ),

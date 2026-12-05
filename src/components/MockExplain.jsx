@@ -75,3 +75,19 @@ export function EffectChips({ effects }) {
     </ul>
   );
 }
+
+// "Debit or credit?" explained line by line with the DEALER memory trick.
+export function DealerBox({ lines }) {
+  if (!lines || !lines.length) return null;
+  return (
+    <div className="mock-dealer nm-inset">
+      <strong>Debit or credit? Use DEALER</strong>
+      <p className="meta">Debit side grows: <b>D</b>ividends, <b>E</b>xpenses, <b>A</b>ssets. Credit side grows: <b>L</b>iabilities, <b>E</b>quity, <b>R</b>evenue.</p>
+      <ul className="mock-working">
+        {lines.map((l, i) => (
+          <li key={i}>{l}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}

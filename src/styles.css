@@ -5219,3 +5219,16 @@ td.bad {
     grid-template-columns: minmax(0, 1fr) 5rem 5rem;
   }
 }
+
+.mock-dealer {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+}
+.mock-dealer p {
+  margin: 0;
+}
+.mock-dealer-table td {
+  font-size: 1rem;
+}

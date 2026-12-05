@@ -82,6 +82,11 @@ export const accountingProcessTopic = {
           ],
         },
         {
+          type: 'callout',
+          title: 'Memory trick: DEALER',
+          text: 'Split the word as **DEA** and **LER**. **D**ividends, **E**xpenses and **A**ssets grow with a **debit** (left side). **L**iabilities, **E**quity and **R**evenue grow with a **credit** (right side). To shrink an account, use the opposite side.',
+        },
+        {
           type: 'p',
           text: 'In **double-entry** accounting every transaction has equal debits and credits. That is why the books always balance.',
         },
@@ -173,12 +178,12 @@ export const accountingProcessTopic = {
         },
         {
           type: 'table',
-          head: ['Type', 'In plain words', 'Entry'],
+          head: ['Type', 'In plain words', 'Entry', 'In DEALER terms'],
           rows: [
-            ['Deferred expense', '“I paid, but have not used it up yet.”', 'Debit expense, credit asset'],
-            ['Deferred revenue', '“I got paid, but have not done the work yet.”', 'Debit liability, credit revenue'],
-            ['Accrued expense', '“I used it, but have not paid yet.”', 'Debit expense, credit liability'],
-            ['Accrued revenue', '“I did the work, but have not been paid yet.”', 'Debit asset (receivable), credit revenue'],
+            ['Deferred expense', '“I paid, but have not used it up yet.”', 'Debit expense, credit asset', 'E goes up (debit), A goes down (credit)'],
+            ['Deferred revenue', '“I got paid, but have not done the work yet.”', 'Debit liability, credit revenue', 'L goes down (debit), R goes up (credit)'],
+            ['Accrued expense', '“I used it, but have not paid yet.”', 'Debit expense, credit liability', 'E goes up (debit), L goes up (credit)'],
+            ['Accrued revenue', '“I did the work, but have not been paid yet.”', 'Debit asset (receivable), credit revenue', 'A goes up (debit), R goes up (credit)'],
           ],
         },
       ],
@@ -334,6 +339,8 @@ export const accountingProcessTopic = {
   ],
   cards: [
     { front: 'Normal balances', back: 'Assets, expenses and dividends: debit. Liabilities, equity and revenue: credit.' },
+    { front: 'What does DEALER help you remember?', back: 'Which side grows an account. DEA (Dividends, Expenses, Assets) grow with a debit. LER (Liabilities, Equity, Revenue) grow with a credit. To shrink an account, use the opposite side.' },
+    { front: 'Why does an accrued expense debit an expense and credit a liability?', back: 'Expense is an E in DEA, so it grows with a debit. Liability is an L in LER, so it grows with a credit. The cost is used (expense up) and owed (liability up).' },
     { front: 'Which adjusting entry: “I used it, but have not paid”?', back: 'Accrued expense. Debit expense, credit liability.' },
     { front: 'Which adjusting entry: “I got paid, but have not done the work”?', back: 'Deferred (unearned) revenue. Debit the liability, credit revenue as the work is done.' },
     { front: 'Does a balanced trial balance prove the books are correct?', back: 'No. It cannot catch an entry posted to the wrong account or omitted entirely.' },

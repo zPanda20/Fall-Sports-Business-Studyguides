@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { ADJ_TYPES, EFFECT_COLUMNS, NONE, money } from '../data/accounting/mock-exams.js';
 import { ROWS_PER_ENTRY, scoreQuestion } from '../lib/mockGrade.js';
 import { recordExam } from '../lib/progress.js';
-import { EntryTable, Explain, EffectChips } from './MockExplain.jsx';
+import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
 
 const KEY = (id) => `sbsg:accmock:v1:${id}`;
 const blankRows = (n) => Array.from({ length: n }, () => ({ account: '', debit: '', credit: '' }));
@@ -194,6 +194,7 @@ function Worked1({ q }) {
           <Explain idea={it.idea} working={it.working} mistake={it.mistake}>
             <p><strong>Type. </strong>{it.typeWhy}</p>
             <EntryTable entries={it.entries} />
+            <DealerBox lines={it.dealer} />
             <EffectChips effects={it.effects} />
           </Explain>
         </details>
@@ -384,6 +385,7 @@ function Worked3({ q }) {
           <summary>{t.closeLabel || t.date}</summary>
           <Explain idea={t.idea} working={t.working} mistake={t.mistake}>
             <EntryTable entries={t.entries} />
+            <DealerBox lines={t.dealer} />
           </Explain>
         </details>
       ))}
