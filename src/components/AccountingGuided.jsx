@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { DEALER, EFFECT_WHY, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
 import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
 import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../data/accounting/chart-of-accounts.js';
+import { ENTRY_CLASSES, RECOGNITION } from '../data/accounting/adjusting-concepts.js';
 
 // The guided mock exam: the same three questions, taken one small step at a time. Each step shows the question
 // text, says what is going on in plain words, lets you try it on paper, then reveals the answer and the working.
@@ -36,6 +37,30 @@ function LayerTable({ rows, layers, left }) {
   );
 }
 
+
+// The recognition ideas as a small flow: the time period assumption leads to both principles, which together give recognition.
+function RecognitionDiagram() {
+  const box = (b, cls) => (
+    <div className={`mock-flow-box nm-inset ${cls}`}>
+      <b>{b.title}</b>
+      <span>{b.text}</span>
+    </div>
+  );
+  return (
+    <figure className="mock-flow" aria-label="The time period assumption leads to the revenue recognition principle and the expense recognition principle, and together they give revenue and expense recognition under IFRS.">
+      {box(RECOGNITION.top, 'fl-top')}
+      <span className="mock-flow-arrow flow-down" aria-hidden="true">↓</span>
+      <div className="mock-flow-mid">
+        {box(RECOGNITION.left, 'fl-left')}
+        <span className="mock-flow-arrow flow-between" aria-hidden="true">← matched to</span>
+        {box(RECOGNITION.right, 'fl-right')}
+      </div>
+      <span className="mock-flow-arrow flow-down" aria-hidden="true">↓</span>
+      {box(RECOGNITION.bottom, 'fl-bottom')}
+    </figure>
+  );
+}
+
 function buildSteps(exam) {
   const [q1, q2, q3] = exam.questions;
   const steps = [];
@@ -53,7 +78,7 @@ function buildSteps(exam) {
           <li><b>Try it on paper.</b> Write your own answer before you look.</li>
           <li><b>Show the answer.</b> You get the entry or number, the working, and the usual slip to avoid.</li>
         </ol>
-        <p>Two reference steps come first: the DEALER memory trick and the chart of accounts. Come back to them any time with the “Jump to” menu.</p>
+        <p>Four reference steps come first: the DEALER memory trick, the chart of accounts, why books are adjusted, and the deferral and accrual table. Come back to them any time with the “Jump to” menu.</p>
         <p>There are three questions: nine adjusting entries (Question 1), inventory under three methods (Question 2), and stock and stockholders’ equity (Question 3). The guided steps use <b>{exam.label}</b>. Use the version picker above to guide a different one.</p>
         <p className="meta">Tip: tick “Show every answer” if you want to read it like a textbook instead of trying each step.</p>
       </>
@@ -140,6 +165,82 @@ function buildSteps(exam) {
               </tbody>
             </table>
           </div>
+        </Explain>
+      </>
+    ),
+  });
+
+  const firstOf = (type) => q1.items.find((x) => x.type === type);
+  const nums = (type) => q1.items.filter((x) => x.type === type).map((x) => x.n).join(', ') || 'none';
+  steps.push({
+    key: 'recognition',
+    group: `Question 1 · ${q1.title}`,
+    title: 'Why books are adjusted: the time period assumption and recognition',
+    body: () => (
+      <>
+        <p>Adjusting entries are not busywork. They put three accounting ideas into practice. Read the flow from the top down:</p>
+        <RecognitionDiagram />
+        <Explain>
+          <p><strong>In one sentence:</strong> cut time into periods, then put each revenue in the period it was <i>earned</i> and each expense in the period it was <i>used</i>, whatever the date the cash moved.</p>
+          <p><strong>How this shows up in the exam items:</strong></p>
+          <ul className="mock-working">
+            {firstOf('No adjusting entry required') && (
+              <li><b>Item {firstOf('No adjusting entry required').n}:</b> a signed agreement is a promise. The service has not been delivered, so the revenue is not recognized and there is no entry.</li>
+            )}
+            {firstOf('Converting liabilities to revenue') && (
+              <li><b>Item {firstOf('Converting liabilities to revenue').n}:</b> the cash arrived earlier, but revenue is recognized only as each month of service is delivered.</li>
+            )}
+            {firstOf('Accruing uncollected revenue') && (
+              <li><b>Item {firstOf('Accruing uncollected revenue').n}:</b> the revenue was earned this month even though the cash has not arrived, so it is recorded now.</li>
+            )}
+            {firstOf('Accruing unpaid expenses') && (
+              <li><b>Item {firstOf('Accruing unpaid expenses').n}:</b> the effort or cost belongs to December even though it will be paid later, so the expense is recorded now.</li>
+            )}
+          </ul>
+        </Explain>
+      </>
+    ),
+  });
+  steps.push({
+    key: 'classes',
+    group: `Question 1 · ${q1.title}`,
+    title: 'Deferrals and accruals: the two classes of adjusting entry',
+    body: () => (
+      <>
+        <p>Adjusting entries fall into two classes, and each class has two subtypes, so there are four in total. The exam gives them different names, so the table puts them side by side.</p>
+        <div className="mock-rule nm-inset">
+          <p><strong>Deferral:</strong> the cash moved first and the revenue or expense is recognized later.</p>
+          <p><strong>Accrual:</strong> the revenue or expense is recognized first and the cash moves later.</p>
+        </div>
+        <div className="mock-scroll">
+          <table className="mock-data-table mock-classes-table">
+            <thead>
+              <tr>
+                <th scope="col">Class</th>
+                <th scope="col">Subtype</th>
+                <th scope="col">Exam wording (Part B)</th>
+                <th scope="col">What happened</th>
+                <th scope="col">The entry</th>
+                <th scope="col">Items in {exam.label}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ENTRY_CLASSES.map((r) => (
+                <tr key={r.name}>
+                  <th scope="row">{r.cls}</th>
+                  <td><b>{r.name}</b><br /><span className="meta">{r.examples}</span></td>
+                  <td>{r.mock}</td>
+                  <td>{r.plain}</td>
+                  <td>{r.entry}</td>
+                  <td>{nums(r.mock)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <Explain>
+          <p><strong>Every adjusting entry has one income statement account and one balance sheet account.</strong> In DEALER terms, one E or R (an expense or revenue) and one A or L (an asset or liability).</p>
+          <p><strong>The fifth answer.</strong> “No adjusting entry required” is for an event that has not changed anything yet, such as a signed agreement with no service delivered and no cash moved.</p>
         </Explain>
       </>
     ),

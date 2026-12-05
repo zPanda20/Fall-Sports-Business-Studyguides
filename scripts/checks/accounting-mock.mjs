@@ -2,6 +2,7 @@
 import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER } from '../../src/data/accounting/mock-exams.js';
 import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
 import { courses } from '../../src/data/index.js';
+import { ENTRY_CLASSES, RECOGNITION } from '../../src/data/accounting/adjusting-concepts.js';
 import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../../src/data/accounting/chart-of-accounts.js';
 
 export default function ({ eq, ok_ }) {
@@ -149,6 +150,13 @@ export default function ({ eq, ok_ }) {
     const key = Object.keys(ACCOUNT_KIND).find((k) => to.toLowerCase().startsWith(k.toLowerCase()));
     ok_(key, `chart: the exam account for "${from}" is known ("${to}")`);
   }
+
+  // ---- deferrals and accruals, and the recognition ideas ----
+  eq(ENTRY_CLASSES.map((r) => r.cls).join(), 'Deferral,Deferral,Accrual,Accrual', 'classes: two deferrals then two accruals');
+  eq(ENTRY_CLASSES.map((r) => r.mock).join('|'), ['Converting assets to expenses', 'Converting liabilities to revenue', 'Accruing uncollected revenue', 'Accruing unpaid expenses'].join('|'), 'classes: each subtype maps to a Part B type');
+  for (const r of ENTRY_CLASSES) ok_(ADJ_TYPES.includes(r.mock), `classes: "${r.mock}" is a listed type`);
+  eq(Object.keys(RECOGNITION).join(), 'top,left,right,bottom', 'recognition: four boxes in order');
+  ok_(/performance obligation/i.test(RECOGNITION.left.text) && /effort/i.test(RECOGNITION.right.text) && /IFRS/.test(RECOGNITION.bottom.title), 'recognition: wording covers the performance obligation, the effort and IFRS');
 
   // ---- marking rules ----
   const item6 = q1.items[5]; // services delivered, not billed

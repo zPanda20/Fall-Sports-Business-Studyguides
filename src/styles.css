@@ -5282,3 +5282,63 @@ td.bad {
 .mock-chart-col li b.side-credit {
   color: var(--bad);
 }
+
+.mock-flow {
+  display: grid;
+  gap: 6px;
+  justify-items: center;
+  margin: 0;
+}
+.mock-flow-box {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+  font-size: 0.9rem;
+}
+.mock-flow-box b {
+  font-size: 0.98rem;
+}
+.mock-flow-box.fl-top,
+.mock-flow-box.fl-bottom {
+  max-width: 34rem;
+}
+.mock-flow-box.fl-bottom {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+.mock-flow-arrow {
+  font-weight: 700;
+  color: var(--muted);
+}
+.mock-flow-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.mock-flow-arrow.flow-between {
+  font-size: 0.78rem;
+  text-align: center;
+}
+.mock-rule {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+}
+.mock-rule p {
+  margin: 0;
+}
+.mock-classes-table th {
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .mock-flow-mid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mock-flow-arrow.flow-between {
+    transform: rotate(90deg);
+  }
+}
