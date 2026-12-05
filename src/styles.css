@@ -5232,3 +5232,53 @@ td.bad {
 .mock-dealer-table td {
   font-size: 1rem;
 }
+
+.mock-chart {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr));
+  gap: 12px;
+}
+.mock-chart-col {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  padding: 12px 14px;
+  border-radius: var(--r-sm);
+}
+.mock-chart-col h3 {
+  font-size: 1.05rem;
+}
+.mock-chart-col p {
+  margin: 0;
+}
+.mock-chart-col ul {
+  display: grid;
+  gap: 4px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.mock-chart-col li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--accent-soft);
+  font-size: 0.88rem;
+}
+.mock-chart-col li b {
+  flex: none;
+  min-width: 2rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  text-align: center;
+  background: var(--accent-soft);
+}
+.mock-chart-col li b.side-debit {
+  color: var(--good);
+}
+.mock-chart-col li b.side-credit {
+  color: var(--bad);
+}

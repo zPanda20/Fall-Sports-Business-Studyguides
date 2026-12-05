@@ -2,6 +2,7 @@
 import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER } from '../../src/data/accounting/mock-exams.js';
 import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
 import { courses } from '../../src/data/index.js';
+import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../../src/data/accounting/chart-of-accounts.js';
 
 export default function ({ eq, ok_ }) {
   ok_(courses.find((c) => c.id === 'accounting').mockSets === true, 'accounting mock: the course uses the mock exam sets');
@@ -128,6 +129,26 @@ export default function ({ eq, ok_ }) {
   const unearned = getMock('A').questions[0].items[6].dealer[0];
   ok_(/liability/.test(unearned) && /goes down/.test(unearned) && unearned.endsWith('So: Debit.'), 'DEALER: Unearned revenue debited is a liability that goes down');
   ok_(/contra-asset/.test(getMock('A').questions[0].items[2].dealer[1]), 'DEALER: accumulated depreciation is explained as a contra-asset');
+
+
+  // ---- chart of accounts ----
+  const chartNames = CHART_OF_ACCOUNTS.flatMap((g) => g.accounts.map((a) => a.name));
+  eq(new Set(chartNames).size, chartNames.length, 'chart: account names are unique');
+  eq(CHART_OF_ACCOUNTS.map((g) => g.group).join(), 'Assets,Liabilities,Equity,Revenues,Expenses', 'chart: five groups');
+  eq(chartNames.length, 54, 'chart: 54 accounts');
+  const side = (name) => { for (const g of CHART_OF_ACCOUNTS) { const a = g.accounts.find((x) => x.name === name); if (a) return normalSide(g, a); } return null; };
+  eq(side('Cash'), 'Debit', 'chart: Cash grows with a debit');
+  eq(side('Accumulated Depreciation—Buildings'), 'Credit', 'chart: accumulated depreciation is a credit-side contra account');
+  eq(side('Treasury Shares'), 'Debit', 'chart: treasury shares is a debit-side contra account');
+  eq(side('Dividends'), 'Debit', 'chart: dividends grow with a debit');
+  eq(side('Sales Discounts'), 'Debit', 'chart: sales discounts is a debit-side contra account');
+  eq(side('Retained Earnings'), 'Credit', 'chart: retained earnings grows with a credit');
+  eq(side('Interest Expense'), 'Debit', 'chart: expenses grow with a debit');
+  for (const [from, to] of CHART_TO_MOCK) ok_(chartNames.includes(from), `chart: "${from}" is on the chart`);
+  for (const [from, to] of CHART_TO_MOCK) {
+    const key = Object.keys(ACCOUNT_KIND).find((k) => to.toLowerCase().startsWith(k.toLowerCase()));
+    ok_(key, `chart: the exam account for "${from}" is known ("${to}")`);
+  }
 
   // ---- marking rules ----
   const item6 = q1.items[5]; // services delivered, not billed

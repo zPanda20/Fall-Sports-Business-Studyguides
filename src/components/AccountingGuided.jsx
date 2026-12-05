@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { DEALER, EFFECT_WHY, TYPE_TEST, money } from '../data/accounting/mock-exams.js';
 import { EntryTable, Explain, EffectChips, DealerBox } from './MockExplain.jsx';
+import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../data/accounting/chart-of-accounts.js';
 
 // The guided mock exam: the same three questions, taken one small step at a time. Each step shows the question
 // text, says what is going on in plain words, lets you try it on paper, then reveals the answer and the working.
@@ -52,6 +53,7 @@ function buildSteps(exam) {
           <li><b>Try it on paper.</b> Write your own answer before you look.</li>
           <li><b>Show the answer.</b> You get the entry or number, the working, and the usual slip to avoid.</li>
         </ol>
+        <p>Two reference steps come first: the DEALER memory trick and the chart of accounts. Come back to them any time with the “Jump to” menu.</p>
         <p>There are three questions: nine adjusting entries (Question 1), inventory under three methods (Question 2), and stock and stockholders’ equity (Question 3). The guided steps use <b>{exam.label}</b>. Use the version picker above to guide a different one.</p>
         <p className="meta">Tip: tick “Show every answer” if you want to read it like a textbook instead of trying each step.</p>
       </>
@@ -91,6 +93,53 @@ function buildSteps(exam) {
             ))}
           </ul>
           <p><strong>Two special cases.</strong> <b>Accumulated depreciation</b> is a contra-asset, so it behaves like the opposite of an asset: a credit makes it bigger. <b>Dividends</b> is a D, so a debit raises it, and it is closed to Retained earnings at year end.</p>
+        </Explain>
+      </>
+    ),
+  });
+
+  steps.push({
+    key: 'chart',
+    group: `Question 1 · ${q1.title}`,
+    title: 'The chart of accounts: what every account is',
+    body: () => (
+      <>
+        <p>Before you pick an account in a journal entry, ask <b>which group it belongs to</b>: asset, liability, equity, revenue or expense. The group tells you which side makes it grow (DEALER). Keep this chart open while you work through the entries.</p>
+        <div className="mock-chart" role="list">
+          {CHART_OF_ACCOUNTS.map((g) => (
+            <section key={g.group} className="mock-chart-col nm-inset" role="listitem" aria-label={g.group}>
+              <h3>{g.group}</h3>
+              <p className="meta">Grows with a <b>{g.side.toLowerCase()}</b> ({g.letters})</p>
+              <ul>
+                {g.accounts.map((a) => {
+                  const side = normalSide(g, a);
+                  return (
+                    <li key={a.name}>
+                      <span>{a.name}</span>
+                      <b className={`side-${side.toLowerCase()}`}>{side === 'Temporary' ? 'Temp' : side === 'Debit' ? 'Dr' : 'Cr'}</b>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+        </div>
+        <p className="meta"><b>Dr</b> = the side that makes that account grow is the debit. <b>Cr</b> = the credit. Contra accounts (Allowance for Doubtful Accounts, Accumulated Depreciation, Treasury Shares, Sales Discounts, Sales Returns and Allowances) work against the group they sit in, so they grow on the opposite side. Dividends sits in equity but is a D in DEA, so it grows with a debit. Income Summary is a temporary account used only when closing the books.</p>
+        <Explain>
+          <p><strong>Perpetual or periodic?</strong> This chart is for a company that tracks inventory sale by sale (perpetual), so it has Inventory and Cost of Goods Sold. A company using a periodic system, like the one in Question 2, would use these temporary accounts instead: Purchases, Freight-In, Purchase Returns and Allowances, and Purchase Discounts.</p>
+          <p><strong>Names in the exam can differ.</strong> The exam gives you its own account list, so use it. These are the chart names and the matching exam names:</p>
+          <div className="mock-scroll">
+            <table className="mock-data-table">
+              <thead>
+                <tr><th scope="col">Chart of accounts</th><th scope="col">Name in the mock exam</th></tr>
+              </thead>
+              <tbody>
+                {CHART_TO_MOCK.map(([a, b]) => (
+                  <tr key={a}><th scope="row">{a}</th><td>{b}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </Explain>
       </>
     ),
