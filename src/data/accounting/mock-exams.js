@@ -609,24 +609,22 @@ function buildQ3(cfg) {
 
 // ====================================================================================================== QUESTION 4
 // The statement of cash flows, indirect method. Every answer is worked out from the facts, never typed in.
-export const CF_CLASSES = ['Operating', 'Investing', 'Financing'];
+export const CF_CLASSES = ['Operating', 'Investing', 'Financing', 'Noncash'];
 export const CF_CLASS_LABEL = {
   Operating: 'Operating',
   Investing: 'Investing',
   Financing: 'Financing',
+  Noncash: 'Noncash (left out of the statement)',
 };
 export const CF_CLASS_MEANING = {
   Operating: 'The day-to-day business: cash from customers, cash paid to staff, suppliers and tax. Anything that goes through net income.',
-  Investing: 'Buying and selling long-lived assets and investments, such as equipment, buildings and marketable securities, and making or collecting loans.',
+  Investing: 'Buying and selling long-lived assets such as equipment, land and buildings.',
   Financing: 'Money between the business and its lenders and owners: borrowing, repaying principal, issuing stock and paying dividends.',
+  Noncash: 'A purchase paid for with debt or shares instead of cash, such as equipment bought by signing a note with the seller. No cash moves, so it stays out of the three sections.',
 };
 const CF_ITEMS = {
   customers: ['Cash received from customers for services', 'Operating', 'Cash from customers for the work the business does is the heart of operating activities.'],
   opex: ['Cash paid for operating expenses', 'Operating', 'Paying the day-to-day costs of running the business is operating.'],
-  buySec: ['Purchase of marketable securities for cash', 'Investing', 'Buying investments is investing.'],
-  sellSec: ['Proceeds from the sale of marketable securities', 'Investing', 'Selling investments is investing, even when the sale makes a gain.'],
-  loanMade: ['Cash loaned to borrowers (notes receivable)', 'Investing', 'Lending money to others is investing.'],
-  loanColl: ['Collection of loans made to borrowers', 'Investing', 'Collecting a loan you made is investing.'],
   taxes: ['Cash paid for income taxes', 'Operating', 'Income tax is an expense in net income, so the cash that pays it is operating.'],
   buyEquip: ['Purchase of equipment for cash', 'Investing', 'Buying a long-lived asset is investing.'],
   sale: ['Proceeds from the sale of equipment', 'Investing', 'Selling a long-lived asset is investing, even when the sale makes a gain or a loss.'],
@@ -692,10 +690,12 @@ function buildQ4(cfg) {
     { title: 'Income and the equipment sale', lines: [`Net income was ${money(cfg.netIncome)}. Depreciation expense was ${money(cfg.depreciation)}.`, `Equipment with a book value of ${money(cfg.sale.bookValue)} was sold for ${money(cfg.sale.proceeds)} cash.`] },
     { title: 'Changes in current items during the year', lines: cfg.changes.map(([kind, dir, amount]) => `${cap(WC[kind].label)} ${dir === 'increase' ? 'increased' : 'decreased'} by ${money(amount)}.`) },
     { title: 'Other cash transactions', lines: factsOther },
-    { title: 'Opening cash', lines: [`Cash at January 1, 2026 was ${money(cfg.beginningCash)}.`] },
+    { title: 'Noncash event and opening cash', lines: [`${cfg.noncash.sentence} No cash was involved.`, `Cash at January 1, 2026 was ${money(cfg.beginningCash)}.`] },
   ];
   const classify = cfg.classify.map((key, i) => {
-    const [text, answer, why] = CF_ITEMS[key];
+    const [text, answer, why] = key === 'noncash'
+      ? [cfg.noncash.label, 'Noncash', 'The purchase was paid for with debt, not cash, so no cash moved. It is left out of the three sections of the statement.']
+      : CF_ITEMS[key];
     return { n: i + 1, key, text, answer, why };
   });
 
@@ -716,6 +716,7 @@ function buildQ4(cfg) {
     `Loan principal repaid: −${money(cfg.repay)}.`,
     `Dividends paid: −${money(cfg.dividends)}.`,
     `Net cash from financing activities = ${plusMinus(finTerms)} = ${money(financing)}.`,
+    `The ${cfg.noncash.short} is not in this total because no cash moved.`,
   ];
   const cashLines = [
     `Net change in cash = ${num(operating)} ${investing < 0 ? '−' : '+'} ${num(Math.abs(investing))} ${financing < 0 ? '−' : '+'} ${num(Math.abs(financing))} = ${money(change)}.`,
@@ -1211,7 +1212,8 @@ const EXTRA = {
       netIncome: 142000, depreciation: 46000, sale: { bookValue: 30000, proceeds: 22000 },
       changes: [['ar', 'increase', 18000], ['prepaid', 'decrease', 3000], ['ap', 'increase', 9000], ['inventory', 'increase', 14000], ['accrued', 'increase', 4000]],
       buyEquip: 120000, note: 60000, repay: 25000, stock: 50000, dividends: 40000, beginningCash: 86000,
-      classify: ['customers', 'buyEquip', 'sale', 'note', 'buySec', 'dividends', 'repay', 'taxes'],
+      noncash: { label: 'Equipment bought by signing a note payable with the seller', sentence: 'Equipment costing $70,000 was bought by signing a note payable with the seller.', short: 'equipment bought with a note' },
+      classify: ['customers', 'buyEquip', 'sale', 'note', 'noncash', 'dividends', 'repay', 'taxes'],
     },
     q5: {
       company: 'Harborline Sailing Club',
@@ -1251,7 +1253,8 @@ const EXTRA = {
       netIncome: 96000, depreciation: 38000, sale: { bookValue: 12000, proceeds: 17000 },
       changes: [['ar', 'decrease', 7000], ['prepaid', 'increase', 4000], ['ap', 'decrease', 6000], ['inventory', 'decrease', 11000], ['accrued', 'decrease', 2000]],
       buyEquip: 85000, note: 40000, repay: 30000, stock: 0, dividends: 25000, beginningCash: 64000,
-      classify: ['dividends', 'opex', 'sale', 'loanColl', 'repay', 'buyEquip', 'note', 'customers'],
+      noncash: { label: 'Storage building bought by signing a note payable with the seller', sentence: 'A storage building costing $90,000 was bought by signing a note payable with the seller.', short: 'storage building bought with a note' },
+      classify: ['dividends', 'opex', 'sale', 'noncash', 'repay', 'buyEquip', 'note', 'customers'],
     },
     q5: {
       company: 'Timberline Cycling Club',
@@ -1291,7 +1294,8 @@ const EXTRA = {
       netIncome: 58000, depreciation: 24000, sale: { bookValue: 15000, proceeds: 9000 },
       changes: [['ar', 'increase', 9000], ['prepaid', 'decrease', 2000], ['ap', 'increase', 5000], ['inventory', 'increase', 8000], ['accrued', 'decrease', 3000]],
       buyEquip: 60000, note: 35000, repay: 20000, stock: 30000, dividends: 15000, beginningCash: 22000,
-      classify: ['stock', 'buyEquip', 'taxes', 'sale', 'sellSec', 'repay', 'dividends', 'customers'],
+      noncash: { label: 'Equipment bought by signing a note payable with the seller', sentence: 'Equipment costing $40,000 was bought by signing a note payable with the seller.', short: 'equipment bought with a note' },
+      classify: ['stock', 'buyEquip', 'taxes', 'sale', 'noncash', 'repay', 'dividends', 'customers'],
     },
     q5: {
       company: 'Westport Dance Studio',
@@ -1331,7 +1335,8 @@ const EXTRA = {
       netIncome: 210000, depreciation: 92000, sale: { bookValue: 40000, proceeds: 46000 },
       changes: [['ar', 'increase', 25000], ['prepaid', 'increase', 5000], ['ap', 'decrease', 12000], ['inventory', 'decrease', 18000], ['accrued', 'increase', 7000]],
       buyEquip: 350000, note: 120000, repay: 45000, stock: 0, dividends: 60000, beginningCash: 128000,
-      classify: ['opex', 'note', 'buyEquip', 'dividends', 'loanMade', 'sale', 'customers', 'repay'],
+      noncash: { label: 'Parking lot bought by signing a note payable with the seller', sentence: 'A parking lot costing $150,000 was bought by signing a note payable with the seller.', short: 'parking lot bought with a note' },
+      classify: ['opex', 'note', 'buyEquip', 'dividends', 'noncash', 'sale', 'customers', 'repay'],
     },
     q5: {
       company: 'Lakeshore Kayak Rentals',

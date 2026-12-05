@@ -185,7 +185,7 @@ export default function ({ eq, ok_ }) {
     // Question 4: the cash flow statement
     eq(c4.classify.length, 8, `${tag} Q4: eight items to classify`);
     for (const cls of CF_CLASSES) ok_(c4.classify.some((it) => it.answer === cls), `${tag} Q4: at least one ${cls} item`);
-    eq(c4.classify.filter((it) => it.answer === 'Noncash').length, 0, `${tag} Q4: no noncash items`);
+    eq(c4.classify.filter((it) => it.answer === 'Noncash').length, 1, `${tag} Q4: exactly one noncash item`);
     eq(c4.adjustments.length, 7, `${tag} Q4: seven adjustments`);
     for (const r of c4.adjustments) ok_(['Add', 'Subtract'].includes(r.answer) && r.amount > 0 && r.why, `${tag} Q4: adjustment ${r.n} is explained`);
     const opCheck = c4.netIncome + c4.adjustments.reduce((s, r) => s + (r.answer === 'Add' ? r.amount : -r.amount), 0);
@@ -257,7 +257,7 @@ export default function ({ eq, ok_ }) {
     eq(c4.answers.fin, 45000, 'A Q4: financing = 60,000 − 25,000 + 50,000 − 40,000');
     eq(c4.answers.change, 127000, 'A Q4: net change in cash');
     eq(c4.answers.cash, 213000, 'A Q4: ending cash = 86,000 + 127,000');
-    eq(c4.classify.map((i) => i.answer).join(), 'Operating,Investing,Investing,Financing,Investing,Financing,Financing,Operating', 'A Q4: classification answers');
+    eq(c4.classify.map((i) => i.answer).join(), 'Operating,Investing,Investing,Financing,Noncash,Financing,Financing,Operating', 'A Q4: classification answers');
     eq(c4.adjustments.map((r) => r.answer).join(), 'Add,Add,Subtract,Add,Add,Subtract,Add', 'A Q4: add or subtract answers');
     const table = e5.events.map((ev) => EFFECT_COLUMNS.map((c) => ev.effects[c.key]).join(' ')).join('\n');
     eq(table, [

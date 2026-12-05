@@ -531,13 +531,13 @@ function cashflowSteps(steps, q) {
     title: 'Part A: classifying cash flows',
     body: () => (
       <>
-        <p className="mock-quote">For each item, choose Operating, Investing, or Financing.</p>
+        <p className="mock-quote">For each item, choose Operating, Investing, Financing, or Noncash (left out of the statement).</p>
         <ol className="mock-steps-list">
           {q.classify.map((it) => (<li key={it.n}>{it.text}</li>))}
         </ol>
       </>
     ),
-    idea: 'Ask one question for each item: is it the day-to-day business (operating), a long-lived asset (investing), or lenders and owners (financing)?',
+    idea: 'Ask one question for each item: is it the day-to-day business (operating), a long-lived asset (investing), or lenders and owners (financing)? If no cash moved at all, it is noncash.',
     reveal: () => (
       <ul className="mock-working">
         {q.classify.map((it) => (<li key={it.n}><b>{it.n}. {it.text}: {CF_CLASS_LABEL[it.answer].split(' (')[0]}.</b> {it.why}</li>))}
@@ -596,7 +596,7 @@ function cashflowSteps(steps, q) {
       <>
         <p><strong>Investing: {money(q.answers.inv)}. Financing: {money(q.answers.fin)}.</strong></p>
         <Explain working={q.text.investing} mistake="Using the equipment’s book value. Use the cash that came in." />
-        <Explain working={q.text.financing} mistake="Mixing up the signs. Cash paid out (repayments, dividends) is negative; cash coming in (new notes, new stock) is positive." />
+        <Explain working={q.text.financing} mistake="Including the noncash purchase. If a note paid for it and no cash moved, it stays out of the statement." />
       </>
     ),
   });

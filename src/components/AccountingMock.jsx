@@ -427,7 +427,7 @@ function Question4({ q, answers, set, locked, marks }) {
 
       <section className="mock-part" aria-label="Part A">
         <h3>A. Classifying cash flows</h3>
-        <p className="meta">For each item, choose Operating, Investing, or Financing.</p>
+        <p className="meta">For each item, choose Operating, Investing, Financing, or Noncash (left out of the statement).</p>
         <div className="mock-grid2">
           {q.classify.map((it) => {
             const id = `4:c:${it.n}`;
@@ -519,7 +519,7 @@ function Worked4({ q }) {
       </details>
       <details className="mock-worked">
         <summary>Part C: financing activities</summary>
-        <Explain working={q.text.financing} mistake="Mixing up the signs. Cash paid out (repayments, dividends) is negative; cash coming in (new notes, new stock) is positive." />
+        <Explain working={q.text.financing} mistake="Including the noncash purchase. If a note paid for it and no cash moved, it stays out of the statement." />
       </details>
       <details className="mock-worked">
         <summary>Part C: cash at December 31, 2026</summary>
