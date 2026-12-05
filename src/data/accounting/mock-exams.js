@@ -1,19 +1,22 @@
 // Accounting & Forecasting: mock final exams in the style of the instructor's mock exam.
 //
-// Version A is the mock exam exactly as given (Maison Aurelle Resort, Vespera Timepieces, Meridian Signal Systems).
-// Versions B, C and D keep the same three questions and the same layout but use new companies and new numbers.
-// All answers are computed here from the numbers in each question, never typed in by hand, so a version can be
-// changed (or a new one added) by editing its settings at the bottom of the file. The checks pin version A to the
-// values worked out by hand, and check that every entry balances.
+// The mock exam as given is Mock exam 1: Maison Aurelle Resort, Vespera Timepieces and Meridian Signal Systems. It is also the
+// guided example. Every question is kept in a question bank: six kinds (adjusting entries, inventory, stock and equity, cash flow
+// statement, effects of events, closing the books), four variants of each. The other seven mock exams shuffle those questions:
+// three different kinds each, in a mixed order, so that each takes under two hours.
 //
-// Question 1: nine adjusting entries (A), their types (B), financial statement effects (C), a year of interest (D)
-//             and a book value (E).
-// Question 2: weighted-average, LIFO and FIFO under a periodic inventory system, plus a gross profit difference.
-// Question 3: stock issuance journal entries, closing entries and the stockholders' equity section.
-// Question 4: the statement of cash flows (indirect method): classify cash flows, adjust net income, find each section.
-// Question 5: the effect of nine events on revenue, expenses, net income, assets, liabilities and owners' equity.
-// Question 6: closing entries from an adjusted trial balance, temporary versus permanent accounts, the post-closing
-//             trial balance and working capital (completing the accounting cycle).
+// All answers are computed here from the numbers in each question, never typed in by hand, so a variant can be changed (or a new
+// one added) by editing its settings in the lists near the bottom of the file. The checks pin the exam as given to the values worked
+// out by hand, and check that every entry balances.
+//
+// Adjusting entries: nine adjusting entries (A), their types (B), financial statement effects (C), a year of interest (D) and a
+//                    book value (E).
+// Inventory:         weighted-average, LIFO and FIFO under a periodic inventory system, plus a gross profit difference.
+// Stock and equity:  stock issuance journal entries, closing entries and the stockholders' equity section.
+// Cash flow:         the statement of cash flows (indirect method): classify cash flows, adjust net income, find each section.
+// Effects of events: the effect of nine events on revenue, expenses, net income, assets, liabilities and owners' equity.
+// Closing the books: closing entries from an adjusted trial balance, temporary versus permanent accounts, the post-closing trial
+//                    balance and working capital (completing the accounting cycle).
 
 export const NONE = 'No journal entry required';
 
@@ -1367,11 +1370,55 @@ const EXTRA = {
   },
 };
 
-export const mockExams = VERSIONS.map((v) => ({
-  id: v.id,
-  label: v.label,
-  subtitle: v.subtitle,
-  questions: [buildQ1(v.q1), buildQ2(v.q2), buildQ3(v.q3), buildQ4(EXTRA[v.id].q4), buildQ5(EXTRA[v.id].q5), buildQ6(EXTRA[v.id].q6)],
-}));
+// ====================================================================================================== THE QUESTION BANK
+// Six kinds of question, four variants of each (A to D). Version A of Questions 1 to 3 is the mock exam as given.
+// A question carries its own answer keys by kind ('1:' for adjusting entries, '2:' inventory, '3:' equity, '4:' cash flow,
+// '5:' effects, '6:' closing), so any mix of kinds can sit in one exam. Its number (n) is its place in the exam.
+export const questionBank = {
+  adjusting: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ1(v.q1)])),
+  inventory: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ2(v.q2)])),
+  equity: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ3(v.q3)])),
+  cashflow: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ4(EXTRA[v.id].q4)])),
+  effects: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ5(EXTRA[v.id].q5)])),
+  closing: Object.fromEntries(VERSIONS.map((v) => [v.id, buildQ6(EXTRA[v.id].q6)])),
+};
+
+export const KIND_NAME = {
+  adjusting: 'Adjusting entries',
+  inventory: 'Inventory methods',
+  equity: 'Stock and equity',
+  cashflow: 'Cash flow statement',
+  effects: 'Effects of events',
+  closing: 'Closing the books',
+};
+// A rough time for each kind of question, in minutes, from how much there is to write. An exam stays under two hours.
+export const KIND_MINUTES = { adjusting: 45, inventory: 25, equity: 40, cashflow: 30, effects: 20, closing: 30 };
+
+// ====================================================================================================== THE MOCK EXAMS
+// Exam 1 is the mock exam as given (and the guided example). The other seven shuffle the questions: three different kinds
+// each, in a mixed order, and every other question is used exactly once, so no two exams repeat a question.
+const PLAN = [
+  { id: 'A', label: 'Mock exam 1', subtitle: 'The mock exam as given', picks: [['adjusting', 'A'], ['inventory', 'A'], ['equity', 'A']] },
+  { id: 'M2', picks: [['cashflow', 'A'], ['adjusting', 'B'], ['effects', 'A']] },
+  { id: 'M3', picks: [['equity', 'B'], ['closing', 'A'], ['inventory', 'B']] },
+  { id: 'M4', picks: [['inventory', 'C'], ['adjusting', 'C'], ['closing', 'B']] },
+  { id: 'M5', picks: [['effects', 'B'], ['equity', 'C'], ['cashflow', 'B']] },
+  { id: 'M6', picks: [['adjusting', 'D'], ['inventory', 'D'], ['effects', 'C']] },
+  { id: 'M7', picks: [['closing', 'C'], ['cashflow', 'C'], ['equity', 'D']] },
+  { id: 'M8', picks: [['effects', 'D'], ['closing', 'D'], ['cashflow', 'D']] },
+];
+
+export const mockExams = PLAN.map((p, i) => {
+  const questions = p.picks.map(([kind, v], k) => ({ ...questionBank[kind][v], n: k + 1, kind, variant: v }));
+  const minutes = Math.ceil(p.picks.reduce((m, [kind]) => m + KIND_MINUTES[kind], 0) / 5) * 5;
+  return {
+    id: p.id,
+    label: p.label || `Mock exam ${i + 1}`,
+    subtitle: p.subtitle || p.picks.map(([kind]) => KIND_NAME[kind]).join(', '),
+    topics: p.picks.map(([kind]) => KIND_NAME[kind]),
+    minutes,
+    questions,
+  };
+});
 
 export const getMock = (id) => mockExams.find((m) => m.id === id);

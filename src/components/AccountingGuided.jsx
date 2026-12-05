@@ -62,35 +62,10 @@ function RecognitionDiagram() {
   );
 }
 
-function buildSteps(exam) {
-  const [q1, q2, q3, q4, q5, q6] = exam.questions;
-  const steps = [];
-
-  steps.push({
-    key: 'start',
-    group: 'Start here',
-    title: 'How this guided exam works',
-    body: () => (
-      <>
-        <p>This is the same mock exam, split into small steps. Every step follows the same pattern:</p>
-        <ol className="mock-steps-list">
-          <li><b>Read the question.</b> It is quoted at the top of the step.</li>
-          <li><b>Understand what is going on.</b> A plain-language sentence, shown straight away.</li>
-          <li><b>Try it on paper.</b> Write your own answer before you look.</li>
-          <li><b>Show the answer.</b> You get the entry or number, the working, and the usual slip to avoid.</li>
-        </ol>
-        <p>Four reference steps come first: the DEALER memory trick, the chart of accounts, why books are adjusted, and the deferral and accrual table. Come back to them any time with the “Jump to” menu.</p>
-        <p>There are six questions: nine adjusting entries (Question 1), inventory under three methods (Question 2), stock and stockholders’ equity (Question 3), the statement of cash flows (Question 4), the effect of events on income, liabilities and equity (Question 5), and closing the books (Question 6). The guided steps use <b>{exam.label}</b>. Use the version picker above to guide a different one.</p>
-        <p>The <b>Account lists</b> button at the bottom of the screen opens the account lists and adjustment types at any time, just as in the timed mock exams.</p>
-        <p className="meta">Tip: tick “Show every answer” if you want to read it like a textbook instead of trying each step.</p>
-      </>
-    ),
-  });
-
-  // ---- Question 1
+function referenceSteps(steps) {
   steps.push({
     key: 'dealer',
-    group: `Question 1 · ${q1.title}`,
+    group: 'Reference',
     title: 'DEALER: which side makes an account grow',
     body: () => (
       <>
@@ -127,7 +102,7 @@ function buildSteps(exam) {
 
   steps.push({
     key: 'chart',
-    group: `Question 1 · ${q1.title}`,
+    group: 'Reference',
     title: 'The chart of accounts: what every account is',
     body: () => (
       <>
@@ -153,7 +128,7 @@ function buildSteps(exam) {
         </div>
         <p className="meta"><b>Dr</b> = the side that makes that account grow is the debit. <b>Cr</b> = the credit. Contra accounts (Allowance for Doubtful Accounts, Accumulated Depreciation, Treasury Shares, Sales Discounts, Sales Returns and Allowances) work against the group they sit in, so they grow on the opposite side. Dividends sits in equity but is a D in DEA, so it grows with a debit. Income Summary is a temporary account used only when closing the books.</p>
         <Explain>
-          <p><strong>Perpetual or periodic?</strong> This chart is for a company that tracks inventory sale by sale (perpetual), so it has Inventory and Cost of Goods Sold. A company using a periodic system, like the one in Question 2, would use these temporary accounts instead: Purchases, Freight-In, Purchase Returns and Allowances, and Purchase Discounts.</p>
+          <p><strong>Perpetual or periodic?</strong> This chart is for a company that tracks inventory sale by sale (perpetual), so it has Inventory and Cost of Goods Sold. A company using a periodic system, like the one in the inventory question, would use these temporary accounts instead: Purchases, Freight-In, Purchase Returns and Allowances, and Purchase Discounts.</p>
           <p><strong>Names in the exam can differ.</strong> The exam gives you its own account list, so use it. These are the chart names and the matching exam names:</p>
           <div className="mock-scroll">
             <table className="mock-data-table">
@@ -172,11 +147,14 @@ function buildSteps(exam) {
     ),
   });
 
-  const firstOf = (type) => q1.items.find((x) => x.type === type);
-  const nums = (type) => q1.items.filter((x) => x.type === type).map((x) => x.n).join(', ') || 'none';
+}
+
+function adjustingSteps(steps, q, exam) {
+  const firstOf = (type) => q.items.find((x) => x.type === type);
+  const nums = (type) => q.items.filter((x) => x.type === type).map((x) => x.n).join(', ') || 'none';
   steps.push({
     key: 'recognition',
-    group: `Question 1 · ${q1.title}`,
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Why books are adjusted: the time period assumption and recognition',
     body: () => (
       <>
@@ -205,7 +183,7 @@ function buildSteps(exam) {
   });
   steps.push({
     key: 'classes',
-    group: `Question 1 · ${q1.title}`,
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Deferrals and accruals: the two classes of adjusting entry',
     body: () => (
       <>
@@ -249,8 +227,8 @@ function buildSteps(exam) {
   });
 
   steps.push({
-    key: 'q1-types',
-    group: `Question 1 · ${q1.title}`,
+    key: 'q-types',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'The five types of adjusting entry, and how to tell them apart',
     body: () => (
       <>
@@ -275,10 +253,10 @@ function buildSteps(exam) {
     ),
   });
 
-  for (const it of q1.items) {
+  for (const it of q.items) {
     steps.push({
-      key: `q1-${it.n}`,
-      group: `Question 1 · ${q1.title}`,
+      key: `q-${it.n}`,
+      group: `Question ${q.n} · ${q.title}`,
       title: `Item ${it.n}: entry, type and effects`,
       quote: it.text,
       idea: it.idea,
@@ -300,8 +278,8 @@ function buildSteps(exam) {
   }
 
   steps.push({
-    key: 'q1-summary',
-    group: `Question 1 · ${q1.title}`,
+    key: 'q-summary',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Parts B and C at a glance',
     body: () => (
       <>
@@ -312,7 +290,7 @@ function buildSteps(exam) {
               <tr><th scope="col">Item</th><th scope="col">Type</th><th scope="col">Rev</th><th scope="col">Exp</th><th scope="col">NI</th><th scope="col">Assets</th><th scope="col">Liab</th><th scope="col">Equity</th></tr>
             </thead>
             <tbody>
-              {q1.items.map((it) => (
+              {q.items.map((it) => (
                 <tr key={it.n}>
                   <th scope="row">{it.n}</th>
                   <td>{it.type}</td>
@@ -328,40 +306,42 @@ function buildSteps(exam) {
   });
 
   steps.push({
-    key: 'q1-d',
-    group: `Question 1 · ${q1.title}`,
+    key: 'q-d',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Part D: interest expense for the year',
-    quote: `Determine the total interest expense for the year ended December 31, 2026, on the ${money(q1.partD.amountDue)} bank loan obtained on ${q1.partD.startText.replace(/, 20\d\d$/, '')}. Refer to item ${q1.partD.itemN}.`,
-    idea: `Item ${q1.partD.itemN} only asked for December. This part asks for the whole year, so you count every month the loan has been open.`,
+    quote: `Determine the total interest expense for the year ended December 31, 2026, on the ${money(q.partD.amountDue)} bank loan obtained on ${q.partD.startText.replace(/, 20\d\d$/, '')}. Refer to item ${q.partD.itemN}.`,
+    idea: `Item ${q.partD.itemN} only asked for December. This part asks for the whole year, so you count every month the loan has been open.`,
     reveal: () => (
       <>
-        <p><strong>Answer: {money(q1.partD.answer)}.</strong></p>
-        <Explain working={q1.partD.working} mistake={q1.partD.mistake} />
+        <p><strong>Answer: {money(q.partD.answer)}.</strong></p>
+        <Explain working={q.partD.working} mistake={q.partD.mistake} />
       </>
     ),
   });
   steps.push({
-    key: 'q1-e',
-    group: `Question 1 · ${q1.title}`,
+    key: 'q-e',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Part E: buildings book value',
-    quote: `Determine the book value of the buildings to be reported in the December 31, 2026 balance sheet after recording the December depreciation adjustment. Refer to item ${q1.partE.itemN}.`,
+    quote: `Determine the book value of the buildings to be reported in the December 31, 2026 balance sheet after recording the December depreciation adjustment. Refer to item ${q.partE.itemN}.`,
     idea: 'Book value is what is left of the cost after subtracting everything depreciated so far. The word “after” tells you December’s depreciation is included.',
     reveal: () => (
       <>
-        <p><strong>Answer: {money(q1.partE.answer)}.</strong></p>
-        <Explain working={q1.partE.working} mistake={q1.partE.mistake} />
+        <p><strong>Answer: {money(q.partE.answer)}.</strong></p>
+        <Explain working={q.partE.working} mistake={q.partE.mistake} />
       </>
     ),
   });
 
-  // ---- Question 2
+}
+
+function inventorySteps(steps, q) {
   steps.push({
-    key: 'q2-intro',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-intro',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Periodic inventory and the three cost flow methods',
     body: () => (
       <>
-        {q2.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        {q.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
         <Explain>
           <p><strong>Periodic system.</strong> The company does not track inventory sale by sale. At year end it counts what is left (ending inventory), then works out cost of goods sold with one formula:</p>
           <p className="mock-formula">Cost of goods sold = Goods available for sale − Ending inventory</p>
@@ -371,83 +351,85 @@ function buildSteps(exam) {
             <li><b>FIFO (first in, first out):</b> the oldest goods are sold first, so the newest goods are left.</li>
             <li><b>LIFO (last in, first out):</b> the newest goods are sold first, so the oldest goods are left.</li>
           </ul>
-          <p><strong>Trick to check yourself.</strong> When prices are {q2.priceTrend}, {q2.priceTrend === 'rising' ? 'FIFO leaves the most expensive goods in inventory, so FIFO has the higher ending inventory and the higher gross profit. LIFO has the lower profit.' : 'LIFO leaves the most expensive goods in inventory, so LIFO has the higher ending inventory. FIFO sells the expensive goods first, so FIFO has the higher cost of goods sold and the lower gross profit. LIFO has the higher gross profit.'}</p>
+          <p><strong>Trick to check yourself.</strong> When prices are {q.priceTrend}, {q.priceTrend === 'rising' ? 'FIFO leaves the most expensive goods in inventory, so FIFO has the higher ending inventory and the higher gross profit. LIFO has the lower profit.' : 'LIFO leaves the most expensive goods in inventory, so LIFO has the higher ending inventory. FIFO sells the expensive goods first, so FIFO has the higher cost of goods sold and the lower gross profit. LIFO has the higher gross profit.'}</p>
         </Explain>
       </>
     ),
   });
   steps.push({
-    key: 'q2-available',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-available',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Goods available for sale and units sold',
-    quote: `Goods available for sale: ${num(q2.available.units)} units, ${money(q2.available.total)}. Inventory, December 31: ${num(q2.endUnits)} units.`,
+    quote: `Goods available for sale: ${num(q.available.units)} units, ${money(q.available.total)}. Inventory, December 31: ${num(q.endUnits)} units.`,
     idea: 'Everything the company could have sold: what it started with plus everything it bought. The table in the question already adds this up. You still need the units sold.',
-    reveal: () => <Explain working={[...q2.text.available, ...q2.text.sold]} />,
+    reveal: () => <Explain working={[...q.text.available, ...q.text.sold]} />,
   });
   steps.push({
-    key: 'q2-wa',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-wa',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Weighted-average method',
     quote: 'Determine cost of goods sold for the year and ending inventory at December 31 under the weighted-average method.',
     idea: 'Mix all the costs together into one average price, then use it for both the units left and the units sold.',
     reveal: () => (
       <>
-        <p><strong>Per unit cost {money(q2.answers.perUnit)}. Cost of goods sold {money(q2.answers.waCogs)}. Ending inventory {money(q2.answers.waEnd)}.</strong></p>
-        <Explain working={q2.text.wa} mistake="Averaging the five unit prices. The units bought at each price are different, so you must divide total cost by total units." />
+        <p><strong>Per unit cost {money(q.answers.perUnit)}. Cost of goods sold {money(q.answers.waCogs)}. Ending inventory {money(q.answers.waEnd)}.</strong></p>
+        <Explain working={q.text.wa} mistake="Averaging the five unit prices. The units bought at each price are different, so you must divide total cost by total units." />
       </>
     ),
   });
   steps.push({
-    key: 'q2-lifo',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-lifo',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'LIFO',
     quote: 'Determine cost of goods sold for the year and ending inventory at December 31 under the LIFO method.',
     idea: 'LIFO sells the newest goods first. Whatever is left at the end is the oldest goods, so build ending inventory from the top of the table down.',
     reveal: () => (
       <>
-        <p><strong>Ending inventory {money(q2.answers.lifoEnd)}. Cost of goods sold {money(q2.answers.lifoCogs)}.</strong></p>
-        <LayerTable rows={q2.rows} layers={q2.lifoLayers} left="oldest first" />
-        <Explain working={q2.text.lifo} mistake="Using the newest layers for ending inventory. That is FIFO. For LIFO the goods left are the oldest." />
+        <p><strong>Ending inventory {money(q.answers.lifoEnd)}. Cost of goods sold {money(q.answers.lifoCogs)}.</strong></p>
+        <LayerTable rows={q.rows} layers={q.lifoLayers} left="oldest first" />
+        <Explain working={q.text.lifo} mistake="Using the newest layers for ending inventory. That is FIFO. For LIFO the goods left are the oldest." />
       </>
     ),
   });
   steps.push({
-    key: 'q2-fifo',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-fifo',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'FIFO',
     quote: 'Determine cost of goods sold for the year and ending inventory at December 31 under the FIFO method.',
     idea: 'FIFO sells the oldest goods first. Whatever is left at the end is the newest goods, so build ending inventory from the bottom of the table up.',
     reveal: () => (
       <>
-        <p><strong>Ending inventory {money(q2.answers.fifoEnd)}. Cost of goods sold {money(q2.answers.fifoCogs)}.</strong></p>
-        <LayerTable rows={q2.rows} layers={q2.fifoLayers} left="newest first" />
-        <Explain working={q2.text.fifo} mistake="Taking the first purchase layers for the units left. The units sold are the oldest, so the units left are the newest." />
+        <p><strong>Ending inventory {money(q.answers.fifoEnd)}. Cost of goods sold {money(q.answers.fifoCogs)}.</strong></p>
+        <LayerTable rows={q.rows} layers={q.fifoLayers} left="newest first" />
+        <Explain working={q.text.fifo} mistake="Taking the first purchase layers for the units left. The units sold are the oldest, so the units left are the newest." />
       </>
     ),
   });
   steps.push({
-    key: 'q2-gp',
-    group: `Question 2 · ${q2.title}`,
+    key: 'q-gp',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'The gross profit difference',
-    quote: `Assume that sales revenue is identical under the three inventory cost flow assumptions. By how much is gross profit under ${q2.higher} higher than gross profit under ${q2.lower}?`,
+    quote: `Assume that sales revenue is identical under the three inventory cost flow assumptions. By how much is gross profit under ${q.higher} higher than gross profit under ${q.lower}?`,
     idea: 'Gross profit is sales minus cost of goods sold. If sales are the same, any difference in profit comes only from cost of goods sold.',
     reveal: () => (
       <>
-        <p><strong>Answer: {money(q2.answers.gpDiff)}.</strong></p>
-        <Explain working={q2.text.gp} mistake="Comparing cost of goods sold in the wrong direction. Lower cost of goods sold means higher gross profit." />
-        <p className="meta">Check: the gap in ending inventory is also {money(q2.answers.gpDiff)}. Goods available is the same, so the two gaps must match.</p>
+        <p><strong>Answer: {money(q.answers.gpDiff)}.</strong></p>
+        <Explain working={q.text.gp} mistake="Comparing cost of goods sold in the wrong direction. Lower cost of goods sold means higher gross profit." />
+        <p className="meta">Check: the gap in ending inventory is also {money(q.answers.gpDiff)}. Goods available is the same, so the two gaps must match.</p>
       </>
     ),
   });
 
-  // ---- Question 3
+}
+
+function equitySteps(steps, q) {
   steps.push({
-    key: 'q3-intro',
-    group: `Question 3 · ${q3.title}`,
+    key: 'q-intro',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Par value, issue price and paid-in capital',
     body: () => (
       <>
-        {q3.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        {q.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
         <Explain>
           <p><strong>One rule drives the first four entries.</strong> When a company issues stock, the stock account is credited for <b>par value × number of shares</b>. If the company receives more than par, the extra goes to <b>additional paid-in capital</b> (APIC). Each class of stock has its own APIC account.</p>
           <p className="mock-formula">Debit what you received. Credit stock at par. Credit APIC for the rest.</p>
@@ -462,10 +444,10 @@ function buildSteps(exam) {
       </>
     ),
   });
-  q3.transactions.forEach((t, i) => {
+  q.transactions.forEach((t, i) => {
     steps.push({
-      key: `q3-${i}`,
-      group: `Question 3 · ${q3.title}`,
+      key: `q-${i}`,
+      group: `Question ${q.n} · ${q.title}`,
       title: `${t.closeLabel || t.date}`,
       quote: t.text,
       idea: t.idea,
@@ -479,16 +461,16 @@ function buildSteps(exam) {
     });
   });
   steps.push({
-    key: 'q3-shares',
-    group: `Question 3 · ${q3.title}`,
+    key: 'q-shares',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Part B: the share disclosures',
     quote: 'Include the share disclosures for each class of stock: par value, shares authorized, and shares issued and outstanding.',
     idea: 'Authorized shares come straight from the first paragraph (the charter). Issued shares are the total of every issue of that class during the year.',
-    reveal: () => <Explain working={q3.steps.shares} />,
+    reveal: () => <Explain working={q.steps.shares} />,
   });
   steps.push({
-    key: 'q3-equity',
-    group: `Question 3 · ${q3.title}`,
+    key: 'q-equity',
+    group: `Question ${q.n} · ${q.title}`,
     title: 'Part B: stockholders’ equity at December 31, 2027',
     quote: 'Prepare the stockholders’ equity section of the balance sheet at December 31, 2027.',
     idea: 'Paid-in capital is everything shareholders put in. Retained earnings is the profit kept in the company. Add them for total stockholders’ equity.',
@@ -497,32 +479,34 @@ function buildSteps(exam) {
         <div className="mock-scroll">
           <table className="mock-data-table mock-equity-table">
             <tbody>
-              <tr><th scope="row">{q3.prefLabel}</th><td>{money(q3.equity.prefStock)}</td></tr>
-              <tr><th scope="row">Common stock</th><td>{money(q3.equity.commonStock)}</td></tr>
-              <tr><th scope="row">Additional paid-in capital - common stock</th><td>{money(q3.equity.apicCommon)}</td></tr>
-              {q3.hasPrefPremium && <tr><th scope="row">Additional paid-in capital - preferred stock</th><td>{money(q3.equity.apicPref)}</td></tr>}
-              <tr className="total"><th scope="row">Total paid-in capital</th><td>{money(q3.equity.totalPaidIn)}</td></tr>
-              <tr><th scope="row">Retained earnings</th><td>{money(q3.equity.retained)}</td></tr>
-              <tr className="total"><th scope="row">Total stockholders’ equity</th><td>{money(q3.equity.total)}</td></tr>
+              <tr><th scope="row">{q.prefLabel}</th><td>{money(q.equity.prefStock)}</td></tr>
+              <tr><th scope="row">Common stock</th><td>{money(q.equity.commonStock)}</td></tr>
+              <tr><th scope="row">Additional paid-in capital - common stock</th><td>{money(q.equity.apicCommon)}</td></tr>
+              {q.hasPrefPremium && <tr><th scope="row">Additional paid-in capital - preferred stock</th><td>{money(q.equity.apicPref)}</td></tr>}
+              <tr className="total"><th scope="row">Total paid-in capital</th><td>{money(q.equity.totalPaidIn)}</td></tr>
+              <tr><th scope="row">Retained earnings</th><td>{money(q.equity.retained)}</td></tr>
+              <tr className="total"><th scope="row">Total stockholders’ equity</th><td>{money(q.equity.total)}</td></tr>
             </tbody>
           </table>
         </div>
-        <Explain working={q3.steps.equity} mistake="Reporting net income as retained earnings. Retained earnings is net income minus the dividends paid." />
+        <Explain working={q.steps.equity} mistake="Reporting net income as retained earnings. Retained earnings is net income minus the dividends paid." />
       </>
     ),
   });
 
 
-  // ---- Question 4
-  const q4g = `Question 4 · ${q4.title}`;
+}
+
+function cashflowSteps(steps, q) {
+  const g = `Question ${q.n} · ${q.title}`;
   steps.push({
-    key: 'q4-intro',
-    group: q4g,
+    key: 'q-intro',
+    group: g,
     title: 'The statement of cash flows and the indirect method',
     body: () => (
       <>
-        {q4.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
-        {q4.facts.map((g) => (
+        {q.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        {q.facts.map((g) => (
           <div key={g.title}>
             <strong>{g.title}</strong>
             <ul className="mock-working">
@@ -542,33 +526,33 @@ function buildSteps(exam) {
     ),
   });
   steps.push({
-    key: 'q4-a',
-    group: q4g,
+    key: 'q-a',
+    group: g,
     title: 'Part A: classifying cash flows',
     body: () => (
       <>
         <p className="mock-quote">For each item, choose Operating, Investing, Financing, or Noncash (disclosed, not in the body of the statement).</p>
         <ol className="mock-steps-list">
-          {q4.classify.map((it) => (<li key={it.n}>{it.text}</li>))}
+          {q.classify.map((it) => (<li key={it.n}>{it.text}</li>))}
         </ol>
       </>
     ),
     idea: 'Ask one question for each item: is it the day-to-day business (operating), a long-lived asset (investing), or lenders and owners (financing)? If no cash moved at all, it is noncash.',
     reveal: () => (
       <ul className="mock-working">
-        {q4.classify.map((it) => (<li key={it.n}><b>{it.n}. {it.text}: {CF_CLASS_LABEL[it.answer].split(' (')[0]}.</b> {it.why}</li>))}
+        {q.classify.map((it) => (<li key={it.n}><b>{it.n}. {it.text}: {CF_CLASS_LABEL[it.answer].split(' (')[0]}.</b> {it.why}</li>))}
       </ul>
     ),
   });
   steps.push({
-    key: 'q4-b',
-    group: q4g,
+    key: 'q-b',
+    group: g,
     title: 'Part B: adding back and subtracting',
     body: () => (
       <>
         <p className="mock-quote">Starting from net income, choose Add or Subtract for each adjustment to reach net cash from operating activities.</p>
         <ol className="mock-steps-list">
-          {q4.adjustments.map((r) => (<li key={r.n}>{r.label}</li>))}
+          {q.adjustments.map((r) => (<li key={r.n}>{r.label}</li>))}
         </ol>
       </>
     ),
@@ -579,7 +563,7 @@ function buildSteps(exam) {
           <table className="mock-data-table">
             <thead><tr><th scope="col">Adjustment</th><th scope="col">Answer</th><th scope="col">Why</th></tr></thead>
             <tbody>
-              {q4.adjustments.map((r) => (
+              {q.adjustments.map((r) => (
                 <tr key={r.n}><th scope="row">{r.label}</th><td><b>{r.answer}</b></td><td>{r.why}</td></tr>
               ))}
             </tbody>
@@ -590,57 +574,59 @@ function buildSteps(exam) {
     ),
   });
   steps.push({
-    key: 'q4-op',
-    group: q4g,
-    title: `Part C: ${q4.glBox.label.toLowerCase()} and operating cash flow`,
-    quote: `Enter the ${q4.glBox.label.toLowerCase()} and the net cash from operating activities.`,
+    key: 'q-op',
+    group: g,
+    title: `Part C: ${q.glBox.label.toLowerCase()} and operating cash flow`,
+    quote: `Enter the ${q.glBox.label.toLowerCase()} and the net cash from operating activities.`,
     idea: 'First find the gain or loss by comparing the cash received with the book value. Then walk from net income to operating cash using the adjustments you just chose.',
     reveal: () => (
       <>
-        <p><strong>{q4.glBox.label}: {money(q4.answers.gl)}. Net cash from operating activities: {money(q4.answers.op)}.</strong></p>
-        <Explain working={[...q4.glBox.working, ...q4.text.operating]} mistake="Starting from revenue. The indirect method always starts from net income." />
+        <p><strong>{q.glBox.label}: {money(q.answers.gl)}. Net cash from operating activities: {money(q.answers.op)}.</strong></p>
+        <Explain working={[...q.glBox.working, ...q.text.operating]} mistake="Starting from revenue. The indirect method always starts from net income." />
       </>
     ),
   });
   steps.push({
-    key: 'q4-invfin',
-    group: q4g,
+    key: 'q-invfin',
+    group: g,
     title: 'Part C: investing and financing',
     quote: 'Enter the net cash from investing activities and the net cash from financing activities. Enter a cash outflow as a negative number.',
     idea: 'Investing is equipment bought and sold. Financing is borrowing, repaying, stock issued and dividends. Cash going out is negative.',
     reveal: () => (
       <>
-        <p><strong>Investing: {money(q4.answers.inv)}. Financing: {money(q4.answers.fin)}.</strong></p>
-        <Explain working={q4.text.investing} mistake="Using the equipment’s book value. Use the cash that came in." />
-        <Explain working={q4.text.financing} mistake="Including the noncash event. If no cash moved, it is only disclosed." />
+        <p><strong>Investing: {money(q.answers.inv)}. Financing: {money(q.answers.fin)}.</strong></p>
+        <Explain working={q.text.investing} mistake="Using the equipment’s book value. Use the cash that came in." />
+        <Explain working={q.text.financing} mistake="Including the noncash event. If no cash moved, it is only disclosed." />
       </>
     ),
   });
   steps.push({
-    key: 'q4-cash',
-    group: q4g,
+    key: 'q-cash',
+    group: g,
     title: 'Part C: cash at the end of the year',
     quote: 'Enter the cash at December 31, 2026.',
     idea: 'The three sections add up to the change in cash for the year. Add that change to the cash you started with.',
     reveal: () => (
       <>
-        <p><strong>Cash at December 31, 2026: {money(q4.answers.cash)}.</strong></p>
-        <Explain working={q4.text.cash} mistake="Reporting the change in cash as the ending balance. You must add it to the opening cash." />
+        <p><strong>Cash at December 31, 2026: {money(q.answers.cash)}.</strong></p>
+        <Explain working={q.text.cash} mistake="Reporting the change in cash as the ending balance. You must add it to the opening cash." />
       </>
     ),
   });
 
-  // ---- Question 5
-  const q5g = `Question 5 · ${q5.title}`;
+}
+
+function effectsSteps(steps, q) {
+  const g = `Question ${q.n} · ${q.title}`;
   steps.push({
-    key: 'q5-intro',
-    group: q5g,
+    key: 'q-intro',
+    group: g,
     title: 'Effects on income, liabilities and equity',
     body: () => (
       <>
-        {q5.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        {q.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
         <ol className="mock-events">
-          {q5.events.map((e) => (<li key={e.n}>{e.text}</li>))}
+          {q.events.map((e) => (<li key={e.n}>{e.text}</li>))}
         </ol>
         <Explain>
           <p className="mock-formula">Assets = Liabilities + Owners’ equity</p>
@@ -655,10 +641,10 @@ function buildSteps(exam) {
       </>
     ),
   });
-  for (const e of q5.events) {
+  for (const e of q.events) {
     steps.push({
-      key: `q5-${e.n}`,
-      group: q5g,
+      key: `q-${e.n}`,
+      group: g,
       title: `Event ${e.n}: effects`,
       quote: e.text,
       idea: e.idea,
@@ -675,29 +661,31 @@ function buildSteps(exam) {
     });
   }
   steps.push({
-    key: 'q5-totals',
-    group: q5g,
+    key: 'q-totals',
+    group: g,
     title: 'Part B: totals for all nine events',
     quote: 'Enter the change in net income, liabilities, owners’ equity and total assets for the nine events together. Enter a decrease as a negative number.',
     idea: 'Add up each total across the nine events. Then check your work with the accounting equation: the change in assets must equal the change in liabilities plus the change in equity.',
     reveal: () => (
       <>
-        <p><strong>Net income {money(q5.totals.ni)}. Liabilities {money(q5.totals.liab)}. Owners’ equity {money(q5.totals.eq)}. Total assets {money(q5.totals.assets)}.</strong></p>
-        <Explain working={[...q5.text.ni, ...q5.text.liab, ...q5.text.eq, ...q5.text.assets]} mistake="Forgetting that dividends and stock issued change equity without changing net income." />
+        <p><strong>Net income {money(q.totals.ni)}. Liabilities {money(q.totals.liab)}. Owners’ equity {money(q.totals.eq)}. Total assets {money(q.totals.assets)}.</strong></p>
+        <Explain working={[...q.text.ni, ...q.text.liab, ...q.text.eq, ...q.text.assets]} mistake="Forgetting that dividends and stock issued change equity without changing net income." />
       </>
     ),
   });
 
-  // ---- Question 6
-  const q6g = `Question 6 · ${q6.title}`;
+}
+
+function closingSteps(steps, q) {
+  const g = `Question ${q.n} · ${q.title}`;
   steps.push({
-    key: 'q6-intro',
-    group: q6g,
+    key: 'q-intro',
+    group: g,
     title: 'Completing the cycle: closing the books',
     body: () => (
       <>
-        {q6.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
-        <TrialBalanceTable tb={q6.tb} totals={q6.totals} />
+        {q.intro.map((p, i) => (<p key={i} className="mock-quote">{p}</p>))}
+        <TrialBalanceTable tb={q.tb} totals={q.totals} />
         <Explain>
           <p><strong>Why close the books.</strong> Revenue, expenses and dividends measure one year, so each starts again at zero. Closing resets them and moves the year’s result into Retained earnings.</p>
           <p><strong>Temporary accounts</strong> (revenues, expenses, Dividends and Income summary) are closed. <strong>Permanent accounts</strong> (assets, liabilities, equity) are balance sheet accounts that carry forward.</p>
@@ -713,28 +701,28 @@ function buildSteps(exam) {
     ),
   });
   steps.push({
-    key: 'q6-a',
-    group: q6g,
+    key: 'q-a',
+    group: g,
     title: 'Part A: temporary or permanent',
     body: () => (
       <>
         <p className="mock-quote">For each account, choose T (temporary) or P (permanent).</p>
         <ol className="mock-steps-list">
-          {q6.classify.map((it) => (<li key={it.n}>{it.name}</li>))}
+          {q.classify.map((it) => (<li key={it.n}>{it.name}</li>))}
         </ol>
       </>
     ),
     idea: 'Ask: does this account measure one year (temporary), or is it a balance sheet balance that carries forward (permanent)? Dividends and Income summary are the two that catch people out.',
     reveal: () => (
       <ul className="mock-working">
-        {q6.classify.map((it) => (<li key={it.n}><b>{it.name}: {TP_LABEL[it.answer]}.</b> {it.why}</li>))}
+        {q.classify.map((it) => (<li key={it.n}><b>{it.name}: {TP_LABEL[it.answer]}.</b> {it.why}</li>))}
       </ul>
     ),
   });
-  q6.closing.forEach((c, i) => {
+  q.closing.forEach((c, i) => {
     steps.push({
-      key: `q6-ce${i}`,
-      group: q6g,
+      key: `q-ce${i}`,
+      group: g,
       title: `Closing entry ${i + 1}: ${c.short.toLowerCase()}`,
       quote: `${c.label}. Enter debits first, and list accounts alphabetically within the debits and within the credits.`,
       idea: c.idea,
@@ -748,31 +736,80 @@ function buildSteps(exam) {
     });
   });
   steps.push({
-    key: 'q6-c1',
-    group: q6g,
+    key: 'q-c1',
+    group: g,
     title: 'Part C: Income summary and retained earnings',
     quote: 'Enter the balance in Income summary after the revenue and expense accounts are closed, and the retained earnings at December 31, 2026, after closing.',
     idea: 'Income summary is a scratchpad. After revenue and expenses are closed into it, what is left is net income. Then retained earnings grows by that profit and shrinks by the dividends.',
     reveal: () => (
       <>
-        <p><strong>Income summary: {money(q6.answers.is)}. Retained earnings: {money(q6.answers.re)}.</strong></p>
-        <Explain working={[...q6.text.is, ...q6.text.re]} mistake="Using net income as the new balance. Retained earnings starts from its January 1 balance." />
+        <p><strong>Income summary: {money(q.answers.is)}. Retained earnings: {money(q.answers.re)}.</strong></p>
+        <Explain working={[...q.text.is, ...q.text.re]} mistake="Using net income as the new balance. Retained earnings starts from its January 1 balance." />
       </>
     ),
   });
   steps.push({
-    key: 'q6-c2',
-    group: q6g,
+    key: 'q-c2',
+    group: g,
     title: 'Part C: post-closing trial balance and working capital',
     quote: 'Enter the total debits in the post-closing trial balance and the working capital (current assets minus current liabilities).',
     idea: 'After closing, only balance sheet accounts remain. Debits are the assets. For working capital, use only the assets and liabilities that will be used up or paid within a year.',
     reveal: () => (
       <>
-        <p><strong>Post-closing debits: {money(q6.answers.pc)}. Working capital: {money(q6.answers.wc)}.</strong></p>
-        <Explain working={[...q6.text.pc, ...q6.text.wc]} mistake="Counting the long-term note payable as current." />
+        <p><strong>Post-closing debits: {money(q.answers.pc)}. Working capital: {money(q.answers.wc)}.</strong></p>
+        <Explain working={[...q.text.pc, ...q.text.wc]} mistake="Counting the long-term note payable as current." />
       </>
     ),
   });
+
+}
+
+const KIND_BLURB = {
+  adjusting: 'nine adjusting entries',
+  inventory: 'inventory under three methods',
+  equity: 'stock and stockholders’ equity',
+  cashflow: 'the statement of cash flows',
+  effects: 'the effect of events on income, liabilities and equity',
+  closing: 'closing the books',
+};
+const BUILDERS = { adjusting: adjustingSteps, inventory: inventorySteps, equity: equitySteps, cashflow: cashflowSteps, effects: effectsSteps, closing: closingSteps };
+const WRAP_UP = {
+  adjusting: ['Read the date line. “Adjustments through November 30 are posted” means only one month is left to record.', 'Ask what has happened to the cash and to the work before you pick an account.', 'A promise is not an event. A signed agreement with nothing delivered needs no entry.'],
+  inventory: ['Lower cost of goods sold means higher gross profit. Use it to check your direction in the inventory question.'],
+  equity: ['Stock is credited at par. Everything above par goes to APIC for that class.'],
+  cashflow: ['Cash flow: start from net income. Add back expenses that used no cash, then adjust for current assets and liabilities. Investing is long-lived assets, financing is lenders and owners.'],
+  effects: ['Effects: net income feeds equity. Dividends and stock issued change equity without touching net income. A swap of one asset for another changes nothing.'],
+  closing: ['Closing: four entries. Revenues, expenses, Income summary, Dividends. Only balance sheet accounts survive.'],
+};
+
+function buildSteps(exam) {
+  const steps = [];
+  const qs = exam.questions;
+  const topics = qs.map((q) => `${KIND_BLURB[q.kind]} (Question ${q.n})`);
+  const needsRef = qs.some((q) => ['adjusting', 'equity', 'closing'].includes(q.kind));
+
+  steps.push({
+    key: 'start',
+    group: 'Start here',
+    title: 'How this guided exam works',
+    body: () => (
+      <>
+        <p>This is a mock exam, split into small steps. Every step follows the same pattern:</p>
+        <ol className="mock-steps-list">
+          <li><b>Read the question.</b> It is quoted at the top of the step.</li>
+          <li><b>Understand what is going on.</b> A plain-language sentence, shown straight away.</li>
+          <li><b>Try it on paper.</b> Write your own answer before you look.</li>
+          <li><b>Show the answer.</b> You get the entry or number, the working, and the usual slip to avoid.</li>
+        </ol>
+        <p>This exam has three questions: {topics.join(', ')}. The guided steps use <b>{exam.label}</b>{exam.id === 'A' ? ', the mock exam as given' : ''}. Use the exam picker above to guide a different one.</p>
+        {needsRef && <p>Two reference steps come first: the DEALER memory trick and the chart of accounts.{qs.some((q) => q.kind === 'adjusting') ? ' The adjusting entries question adds two more: why books are adjusted, and the deferral and accrual table.' : ''} Come back to them any time with the “Jump to” menu.</p>}
+        <p>The <b>Account lists</b> button at the bottom of the screen opens the account lists and adjustment types at any time, just as in the timed mock exams.</p>
+        <p className="meta">Tip: tick “Show every answer” if you want to read it like a textbook instead of trying each step.</p>
+      </>
+    ),
+  });
+  if (needsRef) referenceSteps(steps);
+  for (const q of qs) BUILDERS[q.kind](steps, q, exam);
 
   steps.push({
     key: 'end',
@@ -780,19 +817,12 @@ function buildSteps(exam) {
     title: 'Your exam checklist',
     body: () => (
       <>
-        <p>You have been through every kind of question in these exams. Before the real exam, remember:</p>
+        <p>You have been through every kind of question in this exam. Before the real exam, remember:</p>
         <ul className="mock-working">
-          <li><b>Read the date line.</b> “Adjustments through November 30 are posted” means only one month is left to record.</li>
-          <li><b>Ask what has happened to the cash and to the work</b> before you pick an account.</li>
-          <li><b>Every entry balances.</b> Total debits equal total credits. Check before moving on.</li>
-          <li><b>A promise is not an event.</b> A signed agreement with nothing delivered needs no entry.</li>
-          <li><b>Lower cost of goods sold means higher gross profit.</b> Use it to check your direction in Question 2.</li>
-          <li><b>Stock is credited at par.</b> Everything above par goes to APIC for that class.</li>
-          <li><b>Cash flow: start from net income.</b> Add back expenses that used no cash, then adjust for current assets and liabilities. Investing is long-lived assets, financing is lenders and owners.</li>
-          <li><b>Effects: net income feeds equity.</b> Dividends and stock issued change equity without touching net income. A swap of one asset for another changes nothing.</li>
-          <li><b>Closing: four entries.</b> Revenues, expenses, Income summary, Dividends. Only balance sheet accounts survive.</li>
+          {qs.flatMap((q) => WRAP_UP[q.kind]).map((t) => (<li key={t}>{t}</li>))}
+          <li>Every entry balances. Total debits equal total credits. Check before moving on.</li>
         </ul>
-        <p className="meta">Next: take {exam.label === 'Version A' ? 'Version B' : 'a different version'} as a normal timed mock, with no hints. The numbers change, the method does not.</p>
+        <p className="meta">Next: take {exam.id === 'A' ? 'Mock exam 2' : 'a different mock exam'} as a normal timed sitting, with no hints. The numbers change, the method does not.</p>
       </>
     ),
   });
@@ -817,10 +847,10 @@ export default function GuidedMock({ exam, versions, onPick, onBack }) {
         <h2>Guided mock exam</h2>
         <div className="mock-guided-bar">
           <label>
-            <span className="meta">Version</span>
-            <select value={exam.id} onChange={(e) => { onPick(e.target.value); setI(0); }} aria-label="Which version to guide">
+            <span className="meta">Mock exam</span>
+            <select value={exam.id} onChange={(e) => { onPick(e.target.value); setI(0); }} aria-label="Which mock exam to guide">
               {versions.map((v) => (
-                <option key={v.id} value={v.id}>{v.label}: {v.subtitle.split(':')[0]}</option>
+                <option key={v.id} value={v.id}>{v.label}: {v.subtitle}</option>
               ))}
             </select>
           </label>

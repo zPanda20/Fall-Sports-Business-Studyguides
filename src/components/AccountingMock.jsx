@@ -756,7 +756,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
 
   const toggleCheck = (n) => setState((s) => ({ ...s, checked: { ...s.checked, [n]: !s.checked[n] } }));
   const restart = () => {
-    if (typeof window !== 'undefined' && !window.confirm('Clear every answer in this version and start again?')) return;
+    if (typeof window !== 'undefined' && !window.confirm('Clear every answer in this mock exam and start again?')) return;
     setState({ answers: {}, checked: {} });
   };
 
@@ -765,6 +765,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
       {clock}
       <section className="exam-score glass" aria-live="polite">
         <h2>{exam.label}: {exam.subtitle}</h2>
+        <p className="meta">About {exam.minutes} minutes of work. The clock is set for the full 120.</p>
         <p className="meta">
           {done.length === 0
             ? `Work through the ${exam.questions.length} questions, then press “Check” under each one. Your answers are saved on this device, so you can leave and come back. The account lists and adjustment types are always one tap away: use the “Account lists” button at the bottom of the screen.`
@@ -817,7 +818,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
 
       <div className="row">
         <button type="button" className="button secondary" onClick={restart}>Clear answers</button>
-        {onOther && <button type="button" className="button secondary" onClick={onOther}>Another version</button>}
+        {onOther && <button type="button" className="button secondary" onClick={onOther}>Another mock exam</button>}
         <button type="button" className="button secondary" onClick={onBack}>Back to the exam menu</button>
       </div>
       <p className="meta">The marks are practice marks: one point per answer box, one per journal entry, and one per row of effects. The real marks have not been announced.</p>

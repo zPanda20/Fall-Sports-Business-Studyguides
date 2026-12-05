@@ -1,15 +1,20 @@
 // Accounting mock exams: every version balances, matches hand-worked values (version A), and is marked correctly.
-import { mockExams, getMock, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER, CF_CLASSES, EFFECT_COLUMNS } from '../../src/data/accounting/mock-exams.js';
+import { mockExams, getMock, questionBank, KIND_NAME, KIND_MINUTES, ADJ_TYPES, EFFECTS, NONE, Q3_ACCOUNTS, ACCOUNT_KIND, TYPE_TEST, DEALER, CF_CLASSES, EFFECT_COLUMNS } from '../../src/data/accounting/mock-exams.js';
 import { solution, scoreQuestion, gradeEntry, gradeNumber } from '../../src/lib/mockGrade.js';
 import { courses } from '../../src/data/index.js';
 import { ENTRY_CLASSES, RECOGNITION } from '../../src/data/accounting/adjusting-concepts.js';
 import { CHART_OF_ACCOUNTS, CHART_TO_MOCK, normalSide } from '../../src/data/accounting/chart-of-accounts.js';
 
+// The four variants of each kind of question, grouped as 'version' rows: every kind in the same variant.
+const KINDS = ['adjusting', 'inventory', 'equity', 'cashflow', 'effects', 'closing'];
+const versions = ['A', 'B', 'C', 'D'].map((id) => ({ id, questions: KINDS.map((k) => questionBank[k][id]) }));
+const getVer = (id) => versions.find((v) => v.id === id);
+
 export default function ({ eq, ok_ }) {
   ok_(courses.find((c) => c.id === 'accounting').mockSets === true, 'accounting mock: the course uses the mock exam sets');
-  eq(mockExams.map((m) => m.id).join(), 'A,B,C,D', 'accounting mock: versions A to D');
+  eq(versions.map((m) => m.id).join(), 'A,B,C,D', 'accounting mock: four variants of every kind of question');
 
-  for (const m of mockExams) {
+  for (const m of versions) {
     const [q1, q2, q3] = m.questions;
     const tag = `accounting mock ${m.id}`;
     eq(q1.items.length, 9, `${tag}: nine adjusting items`);
@@ -58,7 +63,7 @@ export default function ({ eq, ok_ }) {
   }
 
   // ---- Version A, pinned to the values worked out by hand from the mock exam PDF ----
-  const [q1, q2, q3] = getMock('A').questions;
+  const [q1, q2, q3] = getVer('A').questions;
   const amounts = q1.items.map((i) => (i.entries[0] ? i.entries[0].debit : 0));
   eq(amounts.join(), '760,1500,10000,0,9800,16500,24000,6400,31600', 'A Q1: the nine entry amounts');
   eq(240000 * 0.075 / 12, 1500, 'A Q1: December interest on the loan');
@@ -99,9 +104,9 @@ export default function ({ eq, ok_ }) {
   eq(q3.equity.total, 1115620, 'A Q3: total stockholders\' equity');
 
   // ---- the version features that differ ----
-  const c = getMock('C').questions[2];
+  const c = getVer('C').questions[2];
   ok_(c.hasPrefPremium && c.equity.apicPref === 15000, 'C Q3: preferred stock sold above par has its own APIC');
-  const d = getMock('D').questions[2];
+  const d = getVer('D').questions[2];
   eq(d.transactions.length, 8, 'D Q3: dividend declared then paid is two entries');
   eq(d.transactions[4].entries[1].account, 'Dividends payable', 'D Q3: the declaration credits Dividends payable');
 
@@ -110,7 +115,7 @@ export default function ({ eq, ok_ }) {
   eq(DEALER.debit.map((x) => x[0]).join(''), 'DEA', 'DEALER: the debit side is D, E, A');
   eq(DEALER.credit.map((x) => x[0]).join(''), 'LER', 'DEALER: the credit side is L, E, R');
   eq(TYPE_TEST.filter((t) => t.dealer).length, 5, 'DEALER: every adjustment type has a DEALER line');
-  for (const m of mockExams) {
+  for (const m of versions) {
     for (const q of m.questions) {
       const entries = q.kind === 'adjusting' ? q.items : q.kind === 'equity' ? q.transactions : [];
       for (const it of entries) {
@@ -123,13 +128,13 @@ export default function ({ eq, ok_ }) {
       }
     }
   }
-  const cashLine = getMock('A').questions[2].transactions[0].dealer[0];
+  const cashLine = getVer('A').questions[2].transactions[0].dealer[0];
   ok_(/asset/.test(cashLine) && /DEA/.test(cashLine) && /goes up/.test(cashLine), 'DEALER: Cash debited is an asset that goes up');
-  const prepaid = getMock('B').questions[0].items[0].dealer[1];
+  const prepaid = getVer('B').questions[0].items[0].dealer[1];
   ok_(/asset/.test(prepaid) && /goes down/.test(prepaid) && prepaid.endsWith('So: Credit.'), 'DEALER: Prepaid insurance credited is an asset that goes down');
-  const unearned = getMock('A').questions[0].items[6].dealer[0];
+  const unearned = getVer('A').questions[0].items[6].dealer[0];
   ok_(/liability/.test(unearned) && /goes down/.test(unearned) && unearned.endsWith('So: Debit.'), 'DEALER: Unearned revenue debited is a liability that goes down');
-  ok_(/contra-asset/.test(getMock('A').questions[0].items[2].dealer[1]), 'DEALER: accumulated depreciation is explained as a contra-asset');
+  ok_(/contra-asset/.test(getVer('A').questions[0].items[2].dealer[1]), 'DEALER: accumulated depreciation is explained as a contra-asset');
 
 
   // ---- chart of accounts ----
@@ -171,7 +176,7 @@ export default function ({ eq, ok_ }) {
   ok_(gradeNumber('7500', 7500) && !gradeNumber('', 0) && !gradeNumber('7,400', 7500), 'marking: numbers are exact and blanks are wrong');
 
   // ---- questions 4 to 6: every version ----
-  for (const m of mockExams) {
+  for (const m of versions) {
     const tag = `accounting mock ${m.id}`;
     eq(m.questions.length, 6, `${tag}: six questions`);
     eq(m.questions.map((q) => q.kind).join(), 'adjusting,inventory,equity,cashflow,effects,closing', `${tag}: question kinds in order`);
@@ -245,7 +250,7 @@ export default function ({ eq, ok_ }) {
 
   // ---- Version A, pinned to the questions Luke approved ----
   {
-    const [, , , c4, e5, t6] = getMock('A').questions;
+    const [, , , c4, e5, t6] = getVer('A').questions;
     eq(c4.answers.gl, 8000, 'A Q4: loss on sale = 30,000 − 22,000');
     eq(c4.answers.op, 180000, 'A Q4: operating = 142,000 + 46,000 + 8,000 − 18,000 + 3,000 + 9,000 − 14,000 + 4,000');
     eq(c4.answers.inv, -98000, 'A Q4: investing = −120,000 + 22,000');
@@ -274,7 +279,38 @@ export default function ({ eq, ok_ }) {
     eq(t6.closing[1].entries.map((e) => `${e.account}:${e.debit || e.credit}`).join('|'), 'Income summary:118000|Depreciation expense:15000|Insurance expense:6000|Rent expense:30000|Salaries expense:64000|Supplies expense:3000', 'A Q6: the expense closing entry');
   }
   // other versions: the direction of the gain, the negative change in cash, and the net-income figures
-  eq(getMock('B').questions[3].glBox.label, 'Gain on sale of equipment', 'B Q4: the sale makes a gain');
-  eq(getMock('D').questions[3].answers.change, -10000, 'D Q4: cash falls over the year');
-  eq(getMock('D').questions[5].answers.wc, 39000, 'D Q6: working capital');
+  eq(getVer('B').questions[3].glBox.label, 'Gain on sale of equipment', 'B Q4: the sale makes a gain');
+  eq(getVer('D').questions[3].answers.change, -10000, 'D Q4: cash falls over the year');
+  eq(getVer('D').questions[5].answers.wc, 39000, 'D Q6: working capital');
+
+  // ---- the mock exams: three questions each, shuffled, under two hours ----
+  eq(mockExams.length, 8, 'mock exams: eight in all');
+  eq(mockExams.map((m) => m.id).join(), 'A,M2,M3,M4,M5,M6,M7,M8', 'mock exams: ids');
+  eq(mockExams[0].questions.map((q) => `${q.kind}${q.variant}`).join(), 'adjustingA,inventoryA,equityA', 'mock exam 1 is the exam as given');
+  eq(mockExams[0].subtitle, 'The mock exam as given', 'mock exam 1 is labelled as given');
+  const used = {};
+  const keysSeen = new Set();
+  for (const m of mockExams) {
+    const tag = `mock exam ${m.id}`;
+    eq(m.questions.length, 3, `${tag}: three questions`);
+    eq(m.questions.map((q) => q.n).join(), '1,2,3', `${tag}: questions are numbered by position`);
+    eq(new Set(m.questions.map((q) => q.kind)).size, 3, `${tag}: three different kinds of question`);
+    const mins = m.questions.reduce((s, q) => s + KIND_MINUTES[q.kind], 0);
+    ok_(mins < 120 && m.minutes >= mins && m.minutes < 120, `${tag}: under two hours (${m.minutes} minutes)`);
+    eq(m.topics.join(), m.questions.map((q) => KIND_NAME[q.kind]).join(), `${tag}: topics follow the questions`);
+    const keys = m.questions.flatMap((q) => Object.keys(solution(q)));
+    eq(new Set(keys).size, keys.length, `${tag}: answer keys do not collide`);
+    for (const q of m.questions) {
+      const full = scoreQuestion(q, solution(q));
+      eq(full.got, full.of, `${tag}: Q${q.n} (${q.kind}) model answers score full marks`);
+      eq(scoreQuestion(q, {}).got, 0, `${tag}: Q${q.n} (${q.kind}) blank answers score zero`);
+      used[`${q.kind}${q.variant}`] = (used[`${q.kind}${q.variant}`] || 0) + 1;
+      keysSeen.add(q.title);
+    }
+  }
+  eq(Object.keys(used).length, 24, 'mock exams: all 24 bank questions are used');
+  ok_(Object.values(used).every((n) => n === 1), 'mock exams: no question is repeated between exams');
+  eq(keysSeen.size, 24, 'mock exams: 24 different companies');
+  ok_(mockExams.slice(1).filter((m) => m.questions[0].kind !== 'adjusting').length >= 5, 'mock exams: the questions are shuffled, not always in the same order');
+  eq(getMock('M8').questions.map((q) => q.kind).join(), 'effects,closing,cashflow', 'mock exam 8: the three newer kinds');
 }

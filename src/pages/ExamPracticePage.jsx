@@ -265,28 +265,29 @@ function MockSets({ course, crumbs, pool }) {
       <header className="stack">
         {crumbs}
         <h1>Exam practice</h1>
-        <p className="lead">Mock exams in the style of the real one: six long questions with journal entries, calculations, a cash flow statement and financial statement effects. Individual, closed book, on a computer.</p>
+        <p className="lead">Mock exams in the style of the real one: three long questions each, with journal entries, calculations and financial statement work. Individual, closed book, on a computer, and each takes under two hours.</p>
       </header>
 
       {mode === null && (
         <>
           <section className="exam-format glass" aria-label="The mock exam format">
             <h2>What each mock exam contains</h2>
+            <p>Every mock exam has <strong>three questions</strong> and takes under two hours. Mock exam 1 is the exam as given: adjusting entries, inventory, and stock and equity. Mock exams 2 to 8 shuffle the questions, so each one mixes three of these six kinds, in a different order:</p>
             <ol className="exam-parts">
-              <li><strong>Question 1. Adjusting entries.</strong> Nine December adjusting entries, the type of each, its effect on the financial statements, a year of loan interest and a building book value.</li>
-              <li><strong>Question 2. Inventory.</strong> Cost of goods sold and ending inventory under weighted average, LIFO and FIFO, and the gross profit difference.</li>
-              <li><strong>Question 3. Stock and equity.</strong> Journal entries for issuing stock and paying a dividend, the closing entries, and the stockholders’ equity section.</li>
-              <li><strong>Question 4. Cash flow statement.</strong> Classify cash flows, adjust net income to operating cash flow (indirect method), and find investing, financing and ending cash.</li>
-              <li><strong>Question 5. Effects of events.</strong> How nine events change revenue, expenses, net income, assets, liabilities and owners’ equity, and the totals.</li>
-              <li><strong>Question 6. Closing the books.</strong> Temporary and permanent accounts, the four closing entries, retained earnings, the post-closing trial balance and working capital.</li>
+              <li><strong>Adjusting entries.</strong> Nine December adjusting entries, the type of each, its effect on the financial statements, a year of loan interest and a building book value.</li>
+              <li><strong>Inventory.</strong> Cost of goods sold and ending inventory under weighted average, LIFO and FIFO, and the gross profit difference.</li>
+              <li><strong>Stock and equity.</strong> Journal entries for issuing stock and paying a dividend, the closing entries, and the stockholders’ equity section.</li>
+              <li><strong>Cash flow statement.</strong> Classify cash flows, adjust net income to operating cash flow (indirect method), and find investing, financing and ending cash.</li>
+              <li><strong>Effects of events.</strong> How nine events change revenue, expenses, net income, assets, liabilities and owners’ equity, and the totals.</li>
+              <li><strong>Closing the books.</strong> Temporary and permanent accounts, the four closing entries, retained earnings, the post-closing trial balance and working capital.</li>
             </ol>
-            <p className="meta">Questions 1 to 3 in Version A are the mock exam as given, and Questions 4 to 6 add the cash flow statement, the effects of events and the closing process at the same level. Versions B, C and D keep the same layout with new companies and new numbers. The account lists and adjustment types stay one tap away on every question. Marks here are practice marks, since the real marks per part have not been announced.</p>
+            <p className="meta">No question is repeated between mock exams. The guided mock exam walks through Mock exam 1, the exam as given, step by step. The account lists and adjustment types stay one tap away on every question. Marks here are practice marks, since the real marks per part have not been announced.</p>
           </section>
           <div className="exam-modes">
             <button type="button" className="exam-mode nm irid featured" onClick={() => { setVer('A'); setMode('guided'); }}>
               <Icon name="practice" size={22} />
               <b>Guided mock exam</b>
-              <span>Every question in small steps, with a plain-language explanation, the working and the usual slip. Start here if the exam feels big.</span>
+              <span>Walks through Mock exam 1, the exam as given, in small steps, with a plain-language explanation, the working and the usual slip. Start here if the exam feels big.</span>
             </button>
             {mockExams.map((m) => {
               const last = progress.exams[`acc-mock:${m.id}`];
@@ -294,7 +295,7 @@ function MockSets({ course, crumbs, pool }) {
                 <button key={m.id} type="button" className="exam-mode nm irid" onClick={() => { setVer(m.id); setMode('sit'); }}>
                   <Icon name="dice" size={22} />
                   <b>{m.label}</b>
-                  <span>{m.subtitle}.{last ? ` Last score: ${last.got} of ${last.of}.` : ''}</span>
+                  <span>{m.subtitle}. About {m.minutes} minutes.{last ? ` Last score: ${last.got} of ${last.of}.` : ''}</span>
                 </button>
               );
             })}
