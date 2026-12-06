@@ -533,9 +533,9 @@ export default function ExamPracticePage() {
                 <li><strong>Open-ended.</strong> Short written answers of no more than 15 words.</li>
               </ol>
               <p className="meta">
-                These are the real questions, word for word. {mcqs.length} multiple-choice and {opens.length} open-ended questions are loaded so far; more are added as they arrive.
+                The question and correct answer wording is the instructor's, word for word. {mcqs.length} multiple-choice and {opens.length} open-ended questions are loaded so far; more are added as they arrive.
                 The number of questions in the exam has not been announced, so the mock uses {MR_MOCK_MCQ} multiple-choice and {MR_MOCK_OPEN} open-ended as a guess.
-                The answers are worked out from the course material, because the screenshots show the questions only.
+                Where the answer schemes list only the correct answer, the other options and the explanations are written for this app.
               </p>
             </section>
             <div className="exam-modes">

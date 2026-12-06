@@ -13,7 +13,10 @@ export default function ({ eq, ok_ }) {
   const mcqs = examBank.filter((q) => q.kind === 'mcq');
   const opens = examBank.filter((q) => q.kind === 'short');
   eq(mcqs.length + opens.length, examBank.length, 'MR bank: every item is multiple choice or open-ended');
-  ok_(mcqs.length >= 40 && opens.length >= 5, `MR bank: loaded ${mcqs.length} multiple choice and ${opens.length} open-ended`);
+  ok_(mcqs.length >= 85 && opens.length >= 5, `MR bank: loaded ${mcqs.length} multiple choice and ${opens.length} open-ended`);
+  ok_(mcqs.every((q) => !/Maximum \d+ words/.test(q.q)), 'MR bank: no multiple-choice stem still carries the open-ended word limit');
+  const stems = mcqs.map((q) => q.q.toLowerCase().replace(/\s+/g, ' '));
+  eq(new Set(stems).size, stems.length, 'MR bank: no two multiple-choice questions share a stem');
 
   for (const q of mcqs) {
     ok_(topicIds.has(q.topic), `MR bank: ${q.id} topic ${q.topic} exists`);
@@ -38,6 +41,15 @@ export default function ({ eq, ok_ }) {
   eq(+(1.2 + 0.65 * 4).toFixed(2), 3.8, 'MR bank: 1.20 + 0.65 x 4 = 3.80');
   eq(m30.options[m30.answers[0]], '3.80.', 'MR bank: the regression question is keyed to 3.80');
   eq(examBank.find((q) => q.id === 'm6').options[examBank.find((q) => q.id === 'm6').answers[0]], 'The mean increases, while the median remains unchanged.', 'MR bank: outlier question is keyed correctly');
+
+  // Pinned from the two answer schemes (Revision Guide and Quiz Answers): the correct option is the scheme's wording, word for word.
+  const key = (id) => { const q = examBank.find((x) => x.id === id); return q.options[q.answers[0]]; };
+  eq(key('m41'), 'The scale is reliable but lacks validity for the intended construct.', 'MR bank: m41 keyed to the scheme');
+  eq(key('m46'), 'It is below .05.', 'MR bank: m46 keyed to the scheme');
+  eq(key('m64'), 'Probability of obtaining a result at least as extreme as observed, under the null model.', 'MR bank: m64 (p-value definition) keyed to the scheme');
+  eq(key('m69'), 'Stratified random sampling uses random selection within groups, whereas quota sampling uses non-random recruitment within predefined categories.', 'MR bank: m69 keyed to the scheme');
+  eq(key('m72'), '0.7', 'MR bank: m72 slope question keyed to 0.7');
+  eq(key('m83'), 'Qualtrics.', 'MR bank: m83 keyed to Qualtrics');
 
   // The daily quiz uses only the bank for this course, and skips the open-ended items.
   const mr = buildCatalog().filter((i) => i.courseId === 'market-research');
