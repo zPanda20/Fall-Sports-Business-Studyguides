@@ -689,6 +689,7 @@ export const courses = [
               'Sport as a business and the scope of the sporting industry',
               'Sport management and its role across the industry',
               'The sport business ecosystem and key stakeholders',
+              'The five pillars that turn sport into value: marketing, media rights, data analytics, fan and community engagement, and sponsorship',
               'Sport fandom and how it drives the ecosystem',
             ],
           },

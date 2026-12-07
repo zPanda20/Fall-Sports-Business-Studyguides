@@ -161,6 +161,46 @@ export const sportIndustryEcosystemTopic = {
       ],
     },
     {
+      kicker: 'The big picture',
+      title: 'Five pillars: how the ecosystem turns sport into value',
+      blocks: [
+        {
+          type: 'p',
+          text: 'Sport on its own is only a game. It becomes a business because the stakeholders around it are **connected**. A useful way to organize any answer about the ecosystem is five pillars. Each one is a way the network turns sport into value.',
+        },
+        {
+          type: 'table',
+          head: ['Pillar', 'What it does for the network', 'Where it shows on the stakeholder slide'],
+          rows: [
+            ['Sports marketing', 'Promotes teams, leagues and events, and uses sport as a tool to promote other brands and increase sales', 'Branding, marketing and sponsorship: sport as an effective tool to promote brands and increase sales'],
+            ['Media rights', 'Sells the right to show the sport. A major revenue source that also grows engagement', 'Media content and distribution, and events with significant rights fees'],
+            ['Data analytics', 'Turns fan and ticketing data into decisions about content, merchandise and fan experiences', 'Ticketing: a revenue stream and the commercial value of the data collected'],
+            ['Fan and community engagement', 'Builds the emotional relationship with fans that turns into tickets, merchandise and loyalty, and gives communities somewhere to play and watch', 'Clubs as the engine for fan engagement, facilities for community recreation, and fans and participants at the center'],
+            ['Sports sponsorship', 'Brands pay to be associated with teams, athletes and events. They fund the sport and reach its fans', 'Apparel and equipment (endorsement and sponsorship), advisers such as CAA, IMG and Wasserman, and branding and sponsorship'],
+          ],
+        },
+        {
+          type: 'callout',
+          title: 'The key idea',
+          text: 'The pillars are not separate. The ecosystem is an **interconnected network**: each pillar feeds the others, and together they turn sport into value. Fans sit at the center because most other stakeholders are trying to reach them.',
+        },
+        {
+          type: 'flow',
+          items: [
+            { title: 'Fans and engagement', text: 'Passion creates audiences and spending' },
+            { title: 'Media rights and sponsorship', text: 'Broadcasters and brands pay to reach those audiences' },
+            { title: 'Data analytics', text: 'Fan data shows what works and sharpens every offer' },
+            { title: 'More value', text: 'Higher revenue, club valuations and investment, which feed back into engagement' },
+          ],
+        },
+        {
+          type: 'callout',
+          title: 'How to write the long answer',
+          text: 'Name the five pillars, give one real example for each, and show at least one link between them. The media rights boom is the lecture’s best example: bigger rights fees brought more sponsors and advertisers, larger fan bases, higher salaries and higher club values. Then weigh a limit: stakeholders depend on each other, so a fall in one stream can ripple through the rest.',
+        },
+      ],
+    },
+    {
       kicker: 'Fans',
       title: 'Not all fans are the same',
       blocks: [
@@ -217,6 +257,7 @@ export const sportIndustryEcosystemTopic = {
     { term: 'Sport management', def: 'Running the business side of sport and recreation: planning, organizing, directing, controlling, budgeting, leading and evaluating.' },
     { term: 'Stakeholder', def: 'Any person or group that affects or is affected by a sports organization.' },
     { term: 'Sport business ecosystem', def: 'The connected web of stakeholders around sport, with fans and participants at the center.' },
+    { term: 'Five pillars of the ecosystem', def: 'Sports marketing, media rights, data analytics, fan and community engagement, and sports sponsorship: an interconnected network that turns sport into value.' },
     { term: 'Diehard fan', def: 'A fan who regularly consumes sport and backs a team financially and emotionally.' },
     { term: 'General sport and entertainment fan', def: 'A fan who seeks entertaining experiences, sport or not, and supports mega-events and national teams. The largest group.' },
     { term: 'Business fan', def: 'A fan who uses premium tickets and suites to entertain clients and build partnerships.' },
@@ -227,6 +268,8 @@ export const sportIndustryEcosystemTopic = {
     { front: 'The two numbers for the sports industry', back: 'Core sports industry about $500 billion. Broader sports economy about $2.3 trillion.' },
     { front: 'The two value explosions', back: 'Media revenue growth (1980s to 2000s), and digital media and technology (2010s to now).' },
     { front: 'Who sits at the center of the ecosystem?', back: 'Fans, and participants.' },
+    { front: 'The five pillars of the ecosystem', back: 'Sports marketing, media rights, data analytics, fan and community engagement, and sports sponsorship. An interconnected network that turns sport into value.' },
+    { front: 'What links the five pillars?', back: 'They feed each other. Fans create audiences, media and sponsors pay to reach them, data sharpens the offers, and the extra value flows back into engagement.' },
     { front: 'Largest group of fans', back: 'The general sport and entertainment fan.' },
     { front: 'Why try to move fans to higher levels?', back: 'The more passionate the fan, the more they spend across sport’s many revenue outlets.' },
   ],
