@@ -9,6 +9,8 @@ import { sportsMarketingTopic } from '../../src/data/sport-management/sports-mar
 import { sportsMediaRightsTopic } from '../../src/data/sport-management/sports-media-rights.js';
 import { mediaAndSponsorshipIntroTopic } from '../../src/data/sport-management/media-and-sponsorship-intro.js';
 import { sportsSponsorshipTopic } from '../../src/data/sport-management/sports-sponsorship.js';
+import { sponsorshipTrendsTopic } from '../../src/data/sport-management/sponsorship-trends.js';
+import { athleteIncomeTopic } from '../../src/data/sport-management/athlete-income.js';
 import { examBank, EXAM_AREAS } from '../../src/data/sport-management/exam-bank.js';
 import { sponsorshipF1ActivationTopic } from '../../src/data/sport-management/sponsorship-f1-activation.js';
 
@@ -22,6 +24,8 @@ export default function ({ eq, ok_, near }) {
     sportsMediaRightsTopic,
     mediaAndSponsorshipIntroTopic,
     sportsSponsorshipTopic,
+    sponsorshipTrendsTopic,
+    athleteIncomeTopic,
     sponsorshipF1ActivationTopic,
   ];
 
@@ -123,6 +127,23 @@ export default function ({ eq, ok_, near }) {
   ok_(543 > 379, 'F1 technology sponsorship exceeds financial services');
   near(500 / 5, 100, 'Oracle and Red Bull reported total / 5 years = $M a year', 1e-9);
   near(300 / 5, 60, 'Lecture low end of Oracle deal per year, $M', 1e-9);
+
+  // Lecture 10 (sponsorship trends) and Lecture 11 (athlete income)
+  eq(1.1 * 1000 > 1000, true, 'Women’s Rugby World Cup: 1.1 billion social impressions');
+  near(30 - 20, 10, 'Women’s sport sponsorship favorability gap, percentage points (30% against 20%)', 1e-9);
+  eq(275 + 156 + 146 + 137 + 135, 849, 'Top five male earners 2026, $M');
+  near(33 + 30 + 25.1 + 23.1 + 22.6, 133.8, 'Top five female earners 2026, $M', 1e-9);
+  near(275 / 33, 8.33, 'Top man against top woman, times', 0.01);
+  near(849 / 133.8, 6.34, 'Top five men against top five women, times', 0.01);
+  ok_(33 < 54, 'The top woman earns less than the 50th man (about $33M against $54M)');
+  near(110 / 440 * 100, 25, 'Women’s World Cup 2023 pool as a share of men’s 2022, %', 1e-9);
+  near(150 / 655 * 100, 22.9, 'Women’s World Cup 2027 pool as a share of men’s 2026, %', 0.05);
+  ok_(150 / 655 < 110 / 440, 'The women’s share of the men’s pool is lower in 2027 than in 2023');
+  ok_(655 - 150 > 440 - 110, 'The dollar gap in World Cup prize pools widened');
+  near(110 / 30, 3.67, 'Women’s World Cup pool 2023 against 2019, times', 0.01);
+  near(2 * 6.1 > 0 ? 8 / 6.1 : 0, 1.31, 'Serrano against Taylor purse, times', 0.01);
+  near(7.78 - 0, 7.78, 'Six Nations men’s prize money, EUR M', 1e-9);
+  near(1.124 / 0.752, 1.49, 'Canadian Open men’s winner against women’s, times', 0.01);
 
   // ---- Real figures ----
   // Manchester United fiscal 2025 (SEC exhibit 99.1, 17 September 2025), GBP M

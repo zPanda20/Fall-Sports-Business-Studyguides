@@ -24,6 +24,8 @@ import { sportsMarketingTopic } from './sport-management/sports-marketing.js';
 import { sportsMediaRightsTopic } from './sport-management/sports-media-rights.js';
 import { mediaAndSponsorshipIntroTopic } from './sport-management/media-and-sponsorship-intro.js';
 import { sportsSponsorshipTopic } from './sport-management/sports-sponsorship.js';
+import { sponsorshipTrendsTopic } from './sport-management/sponsorship-trends.js';
+import { athleteIncomeTopic } from './sport-management/athlete-income.js';
 import { examBank as foundationsExamBank } from './sport-management/exam-bank.js';
 import { sponsorshipF1ActivationTopic } from './sport-management/sponsorship-f1-activation.js';
 import { excelBasicsTopic } from './accounting/excel-basics.js';
@@ -78,6 +80,8 @@ export const topics = [
   sportsMediaRightsTopic,
   mediaAndSponsorshipIntroTopic,
   sportsSponsorshipTopic,
+  sponsorshipTrendsTopic,
+  athleteIncomeTopic,
   sponsorshipF1ActivationTopic,
   governanceLevelsTopic,
   systemicGovernanceStakeholdersTopic,

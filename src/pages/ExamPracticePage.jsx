@@ -338,6 +338,7 @@ function ExamPrep({ practice }) {
             <li key={e.step}><strong>{e.step}.</strong> <Rich text={e.text} /></li>
           ))}
         </ol>
+        <p className="meta"><Rich text={p.essayAim} /></p>
         <p className="meta">{p.essayWords}</p>
       </section>
 
