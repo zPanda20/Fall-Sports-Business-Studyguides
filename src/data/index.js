@@ -657,11 +657,12 @@ export const courses = [
       minutes: 120,
       mode: 'On a computer',
       parts: [
-        { name: 'Multiple choice', detail: 'Questions on the concepts from the lectures.' },
-        { name: '4 to 5 short answers', detail: '5 to 6 points each. Answer with an equal number of points. Some can be written as bullet points.' },
-        { name: '2 essays', detail: 'One essay everyone answers, and one you choose from two options.' },
+        { name: '17 multiple choice (20 points)', detail: 'Basic facts and definitions. Choose the best answer. Three of the questions have two correct answers.' },
+        { name: '4 short answers (30 points)', detail: 'About 6 to 7 points each. Not a big essay: key issues and concepts and recall of relevant information. For example: what are data analytics and how are they relevant to sporting organizations?' },
+        { name: '2 essays (35 points)', detail: 'The first is compulsory, then pick one of two options. Write proper essays: introduction, body and conclusion, with analysis, interconnection and different stakeholders.' },
+        { name: 'Contemporary challenges', detail: 'The essays are about contemporary challenges, for example technology in sport and its development, the five pillars and their interconnection, and women\u2019s sport and the pay difference.' },
       ],
-      focus: 'Fan engagement, sports marketing and its concepts, media consumption and distribution, and critical thinking.',
+      focus: 'Fan engagement, sports marketing and its concepts, media consumption and distribution, and critical thinking about the contemporary challenges of sport.',
     },
     examBank: foundationsExamBank,
     blurb:
@@ -669,7 +670,7 @@ export const courses = [
     overview: [
       { label: 'Format', text: '12 in-class sessions (24 hours) plus 6 asynchronous activities: readings and videos to complete after class.' },
       { label: 'Continuous assessment (60%)', text: 'Class participation and engagement (40%), including your contribution to the group work, and a group assignment (60%): a 4,000 to 6,000 word report that builds an evidence-based forecast of the global sports industry in 2035, using the Nielsen Sports 2025 Global Sports Report as the baseline. Due 13 November by 17:00. AI is used to propose new ideas on the future of fan engagement and sport marketing, with your own reasoning.' },
-      { label: 'Final exam (40%)', text: 'Wednesday 16 December 2026, 09:30 to 11:30 (Salle 100 and 101), 2 hours, on a computer. Closed book, no AI. Multiple choice, 4 to 5 short answers (5 to 6 points each, bullet points allowed), and 2 essays (one everyone answers, one chosen from two). It tests fan engagement, sports marketing and its concepts, and media consumption and distribution, with critical thinking.' },
+      { label: 'Final exam (40%)', text: 'Wednesday 16 December 2026, 09:30 to 11:30 (Salle 100 and 101), 2 hours, on a computer. Closed book, no AI. 17 multiple choice (20 points, three with two correct answers), 4 short answers (30 points, about 6 to 7 each) and 2 essays (35 points: one compulsory and one chosen from two). The essays are about contemporary challenges, such as technology in sport, the five pillars and their interconnection, and women\u2019s sport and the pay difference. It tests fan engagement, sports marketing and its concepts, and media consumption and distribution, with critical thinking.' },
     ],
     blocks: [
       {

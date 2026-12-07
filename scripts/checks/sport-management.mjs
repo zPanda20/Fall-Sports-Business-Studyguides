@@ -166,28 +166,61 @@ export default function ({ eq, ok_, near }) {
   near(70 / 45, 1.56, 'Largest shirt deal against the tenth', 0.01);
 
   // ---- Exam bank: matches the announced exam format (16 Dec 2026) ----
+  // 17 multiple choice = 20 points (14 single answer + 3 choose-two at 2 points), 4 short answers = 30 points (8 + 8 + 7 + 7),
+  // 2 essays = 35 points (compulsory 17 + chosen 18). Older items (5 and 6 point shorts, 20-mark essays) stay as extra practice.
   const topicIds = new Set(all.map((t) => t.id));
   const shorts = examBank.filter((q) => q.kind === 'short');
   const essays = examBank.filter((q) => q.kind === 'essay');
+  const mcqs = examBank.filter((q) => q.kind === 'mcq');
+  const pick = (list, f) => list.filter(f).length;
   ok_(shorts.length >= 10, 'exam bank: at least 10 short answers');
   ok_(essays.filter((q) => q.group === 'core').length >= 2, 'exam bank: at least 2 core essays');
   ok_(essays.filter((q) => q.group === 'choice').length >= 4, 'exam bank: at least 4 choice essays');
   ok_(new Set(examBank.map((q) => q.id)).size === examBank.length, 'exam bank: unique ids');
+  ok_(new Set(mcqs.map((q) => q.q)).size === mcqs.length, 'exam bank: multiple-choice stems are unique');
   for (const q of examBank) {
     ok_(EXAM_AREAS.includes(q.area) && topicIds.has(q.topic), `${q.id}: has a known area and topic`);
-    ok_(q.q && q.answer.length >= 4, `${q.id}: has a question and a model answer`);
+    ok_(q.q && (q.kind === 'mcq' || q.answer.length >= 4), `${q.id}: has a question and a model answer`);
     ok_(!/\[object|NaN|\$\{/.test(JSON.stringify(q)), `${q.id}: no broken text`);
+    if (q.kind === 'mcq') {
+      ok_(q.q.endsWith('?'), `${q.id}: multiple-choice stem ends with a question mark`);
+      ok_(Array.isArray(q.options) && (q.options.length === 4 || q.options.length === 5) && new Set(q.options).size === q.options.length, `${q.id}: 4 or 5 distinct options`);
+      ok_(q.answers.length >= 1 && q.answers.length <= 2 && q.answers.every((n) => Number.isInteger(n) && n >= 0 && n < q.options.length), `${q.id}: valid answer indexes`);
+      ok_(new Set(q.answers).size === q.answers.length, `${q.id}: answer indexes are distinct`);
+      ok_(q.answers.length === 1 || /\bTWO\b/.test(q.q), `${q.id}: a two-answer question says TWO`);
+      ok_(q.explanation && q.explanation.length > 20, `${q.id}: has an explanation`);
+      continue;
+    }
     const sum = q.marking.reduce((a, m) => a + Number((m.match(/\((\d+)\)\s*$/) || [0, NaN])[1]), 0);
     eq(sum, q.marks, `${q.id}: marking adds up to ${q.marks}`);
     if (q.kind === 'short') {
-      ok_(q.marks === 5 || q.marks === 6, `${q.id}: short answer is 5 or 6 points`);
+      ok_([5, 6, 7, 8].includes(q.marks), `${q.id}: short answer is 5 to 8 points`);
       eq(q.marking.length, q.marks, `${q.id}: one marking line per point`);
       eq(q.answer.length, q.marks, `${q.id}: model answer has one line per point`);
       ok_(/\(\d points?\)\s*$/.test(q.q) && q.q.includes(`(${q.marks} points)`), `${q.id}: question states its points`);
     } else {
-      eq(q.marks, 20, `${q.id}: essay practice marks`);
+      ok_([17, 18, 20].includes(q.marks), `${q.id}: essay marks are 17, 18 or 20`);
       ok_(q.group === 'core' || q.group === 'choice', `${q.id}: essay has a group`);
+      ok_(q.group !== 'core' || q.marks === 17 || q.marks === 20, `${q.id}: a core essay is 17 (exam format) or 20 (extra practice)`);
+      ok_(q.group !== 'choice' || q.marks === 18 || q.marks === 20, `${q.id}: a choice essay is 18 (exam format) or 20 (extra practice)`);
     }
   }
   ok_(shorts.some((q) => /data analytics/i.test(q.q)), 'exam bank: includes the data analytics example question');
+
+  // The full mock needs enough of each kind to build 17 + 4 + 2 questions at 20 + 30 + 35 points.
+  const singles = mcqs.filter((q) => q.answers.length === 1);
+  const twos = mcqs.filter((q) => q.answers.length === 2);
+  const topicMcq = all.reduce((n, t) => n + t.questions.filter((q) => q.type === 'mcq').length, 0);
+  ok_(twos.length >= 9, `exam bank: at least 9 choose-two questions (has ${twos.length})`);
+  ok_(singles.length + topicMcq >= 14 + 20, 'exam bank: enough single-answer questions for a 14-question draw');
+  ok_(pick(shorts, (q) => q.marks === 8) >= 2 && pick(shorts, (q) => q.marks === 7) >= 2, 'exam bank: at least two 8-point and two 7-point short answers');
+  eq(2 * 8 + 2 * 7, 30, 'mock short answers: 8 + 8 + 7 + 7 = 30 points');
+  eq(14 + 3 * 2, 20, 'mock multiple choice: 14 + 3 x 2 = 20 points');
+  eq(17 + 18, 35, 'mock essays: 17 + 18 = 35 points');
+  ok_(pick(essays, (q) => q.group === 'core' && q.marks === 17) >= 3, 'exam bank: three compulsory 17-mark essays (technology, five pillars, women’s sport)');
+  ok_(pick(essays, (q) => q.group === 'choice' && q.marks === 18) >= 4, 'exam bank: at least four 18-mark essays to choose from');
+  for (const area of ['Technology in sport', 'Women’s sport and pay', 'Ecosystem and stakeholders']) {
+    ok_(pick(essays, (q) => q.area === area && q.marks !== 20) >= 1, `exam bank: an essay on ${area}`);
+    ok_(pick(shorts, (q) => q.area === area && q.marks >= 7) >= 1, `exam bank: a short answer on ${area}`);
+  }
 }

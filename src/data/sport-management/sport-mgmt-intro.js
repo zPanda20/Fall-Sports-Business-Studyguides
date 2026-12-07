@@ -252,6 +252,27 @@ export const sportMgmtIntroTopic = {
         ],
       },
       {
+        kicker: 'Exam theme',
+        title: 'Women’s sport and the pay gap: facts to know',
+        blocks: [
+          {
+            type: 'p',
+            text: 'The instructor named “women’s sports and pay difference” as a likely essay theme. These are public facts to use as evidence. Check them against your session notes, because those sessions’ slides are not in this app yet.',
+          },
+          {
+            type: 'table',
+            head: ['Where', 'Fact', 'What it shows'],
+            rows: [
+              ['Grand Slam tennis', 'The US Open paid equal prize money from 1973 (Billie Jean King). The Australian Open has been equal since 2001, and all four majors were equal by 2007.', 'A gap can be closed by campaigns and bargaining. Some other tour events are still unequal.'],
+              ['Football', 'Women’s World Cup 2023 prize money: $110 million. Men’s World Cup 2022: $440 million. That is about a quarter.', 'Prize money follows revenue and rights values, which FIFA says it wants to narrow.'],
+              ['Basketball', 'WNBA 2026 agreement: salary cap $7 million (from $1.5 million in 2025), average salary about $583,000, top salary $1.4 million, about 20% of revenue shared with players.', 'When revenue and bargaining power rise, pay can change fast. The NBA is a much older business.'],
+              ['Endorsements', 'Forbes 2025: Coco Gauff earned about $33 million ($8 million on court, $25 million off court). No woman has been in the top 50 highest-paid athletes overall since 2023.', 'Top women earn mostly off the court, and the gap with the top men is still wide.'],
+            ],
+          },
+          { type: 'callout', title: 'How to use these in an essay', text: 'Say which kind of pay you mean (prize money, salary or endorsements), give one figure for each side, and link the gap to revenue: media rights, tickets and sponsors.' },
+        ],
+      },
+      {
         kicker: 'Sources',
         title: 'Where these figures come from',
         blocks: [
@@ -262,6 +283,26 @@ export const sportMgmtIntroTopic = {
                 title: 'The future of sport: Nielsen’s 2025 report reveals growth drivers',
                 url: 'https://www.nielsen.com/news-center/2025/the-future-of-sport-nielsens-2025-report-reveals-growth-drivers/',
                 note: 'Nielsen, 12 June 2025. Football fandom (51%), football’s share of sponsorships (41%), interest in women’s sport (50% in 2024, 45% in 2022) and the three growth drivers.',
+              },
+              {
+                title: 'Follow the money: how the pay gap in Grand Slam tennis finally closed',
+                url: 'https://africa.espn.com/tennis/story/_/id/24599816/us-open-follow-money-how-pay-gap-grand-slam-tennis-closed',
+                note: 'ESPN. Equal prize money at the four Grand Slams, from the US Open in 1973 to all four by 2007.',
+              },
+              {
+                title: 'FIFA plots “path to equal pay” at Women’s World Cup, but 2023 prize money still 25% of men’s pot',
+                url: 'https://sports.yahoo.com/womens-world-cup-prize-money-equal-pay-142958181.html',
+                note: 'Yahoo Sports, March 2023. $110 million prize money against $440 million at the 2022 men’s World Cup.',
+              },
+              {
+                title: 'The world’s highest-paid female athletes 2025',
+                url: 'https://www.forbes.com.au/news/sport/the-worlds-highest-paid-female-athletes-2025/',
+                note: 'Forbes. Top 20 earned $293 million combined, Coco Gauff first with about $33 million.',
+              },
+              {
+                title: 'WNBA and WNBPA reach tentative deal on historic Collective Bargaining Agreement',
+                url: 'https://www.wnba.com/news/wnba-wnbpa-tentative-cba-deal-2026',
+                note: 'WNBA, March 2026. Salary cap $7 million for 2026, up from $1.5 million, and the new revenue-sharing model.',
               },
             ],
           },

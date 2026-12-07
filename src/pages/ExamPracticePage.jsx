@@ -5,11 +5,12 @@ import { ExamQuestion } from '../components/ExamQuestions.jsx';
 import Rich from '../lib/Rich.jsx';
 import Icon from '../components/Icon.jsx';
 import QuestionBookmark from '../components/QuestionBookmark.jsx';
-import { mcqPool, drawTest } from './QuickTestPage.jsx';
+import { mcqPool } from './QuickTestPage.jsx';
 import MockSitting from '../components/AccountingMock.jsx';
 import GuidedMock from '../components/AccountingGuided.jsx';
 import { mockExams, getMock } from '../data/accounting/mock-exams.js';
 import { useProgress } from '../lib/progress.js';
+import { examPrep } from '../data/sport-management/exam-prep.js';
 
 function shuffle(list) {
   const a = [...list];
@@ -49,85 +50,28 @@ function ExamClock({ minutes }) {
   );
 }
 
-// Part A of the mock: multiple choice, answered one by one with the reason shown straight away.
-function MockMcq({ qs, courseId }) {
-  const [picked, setPicked] = useState({});
-  const answered = Object.keys(picked).length;
-  const score = qs.filter((q, n) => picked[n] === q.answerPos).length;
-  return (
-    <div className="stack">
-      {qs.map((q, n) => {
-        const p = picked[n];
-        return (
-          <article key={q.key} className="exam-q glass">
-            <div className="exam-head">
-              <span className="pill">1 mark</span>
-              <span className="meta">{n + 1} of {qs.length}</span>
-            </div>
-            <p className="question"><Rich text={q.q} /></p>
-            <ul className="options" role="list">
-              {q.options.map((opt, i) => {
-                const state = p === undefined ? '' : i === q.answerPos ? 'right' : i === p ? 'wrong' : 'dim';
-                const mark = state === 'right' ? '✓' : state === 'wrong' ? '✕' : String.fromCharCode(65 + i);
-                return (
-                  <li key={opt.i}>
-                    <button type="button" className={`option irid ${state}`} disabled={p !== undefined} onClick={() => setPicked({ ...picked, [n]: i })}>
-                      <span className="option-mark" aria-hidden="true">{mark}</span>
-                      <span>{opt.text}</span>
-                      {state === 'right' && <span className="sr-only"> (correct answer)</span>}
-                      {state === 'wrong' && <span className="sr-only"> (your answer, incorrect)</span>}
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-            {p !== undefined && (
-              <div className={`feedback ${p === q.answerPos ? 'right' : 'wrong'}`} aria-live="polite">
-                <strong>{p === q.answerPos ? 'Correct.' : 'Not quite.'}</strong>
-                <span><Rich text={q.explanation} /></span>
-              </div>
-            )}
-            {p !== undefined && (
-              <div className="q-actions">
-                <QuestionBookmark
-                  qKey={q.key}
-                  topicId={q.topicId}
-                  courseId={courseId}
-                  topicTitle={q.topicTitle}
-                  question={q.q}
-                  picked={q.options[p].text}
-                  correct={q.options[q.answerPos].text}
-                  explanation={q.explanation}
-                  review={q.review}
-                />
-              </div>
-            )}
-            {p !== undefined && p !== q.answerPos && (
-              <Link className="text-link" to={`/topic/${q.topicId}?s=${q.review?.section || 'plain'}&slide=${q.review?.slide ?? 0}`}>
-                Review: {q.topicTitle}
-              </Link>
-            )}
-          </article>
-        );
-      })}
-      <p className="meta" aria-live="polite">{answered === qs.length ? `Part A score: ${score} of ${qs.length}.` : `${answered} of ${qs.length} answered.`}</p>
-    </div>
-  );
-}
-
-const MCQ_MOCK = 15;
+// Foundations of Sport Management mock, as announced: 17 multiple choice (14 single answer at 1 point and 3 "choose TWO" at 2 points
+// = 20 points), 4 short answers (8 + 8 + 7 + 7 = 30 points) and 2 essays (17 + 18 = 35 points).
+const FSM_SINGLES = 14;
+const FSM_TWOS = 3;
 // Market Research mock: the real number of questions is not announced, so these are a guess.
 const MR_MOCK_MCQ = 30;
 const MR_MOCK_OPEN = 3;
 
 // Builds one sitting that follows the announced format.
-function buildMock(bank, mcq) {
+function buildMock(bank, topicMcq, titles) {
+  const fromTopic = topicMcq.map((q) => ({ id: q.key, topic: q.topicId, q: q.q, options: q.options, answers: [q.answer], explanation: q.explanation, review: q.review }));
+  const bankMcq = bank.filter((q) => q.kind === 'mcq');
+  const singles = shuffle([...fromTopic, ...bankMcq.filter((q) => q.answers.length === 1)]).slice(0, FSM_SINGLES);
+  const twos = shuffle(bankMcq.filter((q) => q.answers.length === 2)).slice(0, FSM_TWOS);
   const shorts = bank.filter((q) => q.kind === 'short');
-  const core = bank.filter((q) => q.kind === 'essay' && q.group === 'core');
-  const choice = bank.filter((q) => q.kind === 'essay' && q.group === 'choice');
+  const take = (list, marks, n) => shuffle(list.filter((q) => q.marks === marks)).slice(0, n);
+  const essays = bank.filter((q) => q.kind === 'essay');
+  const core = essays.filter((q) => q.group === 'core' && q.marks === 17);
+  const choice = essays.filter((q) => q.group === 'choice' && q.marks === 18);
   return {
-    mcq: drawTest(mcq, Math.min(MCQ_MOCK, mcq.length)),
-    shorts: shuffle(shorts).slice(0, 5),
+    mcq: shuffle([...singles, ...twos]).map((b) => prepItem(b, titles[b.topic] || b.topic)),
+    shorts: shuffle([...take(shorts, 8, 2), ...take(shorts, 7, 2)]),
     core: shuffle(core)[0],
     choice: shuffle(choice).slice(0, 2),
   };
@@ -146,12 +90,15 @@ function sameSet(a, b) {
   return a.size === b.length && b.every((n) => a.has(n));
 }
 
-function McqSitting({ qs, clock, minutes, onNew, onBack }) {
+// weighted: a "choose TWO" question is worth 2 points and the score is in points (Foundations mock). compact: no footer buttons.
+function McqSitting({ qs, clock, minutes, onNew, onBack, weighted = false, compact = false, courseId }) {
   const [picks, setPicks] = useState({});
   const [finished, setFinished] = useState(false);
   const answered = Object.values(picks).filter((p) => p.size > 0).length;
   const results = qs.map((q, n) => sameSet(picks[n] || new Set(), q.correct));
-  const score = results.filter(Boolean).length;
+  const weight = (q) => (weighted && q.multi ? 2 : 1);
+  const total = qs.reduce((t, q) => t + weight(q), 0);
+  const score = qs.reduce((t, q, n) => t + (results[n] ? weight(q) : 0), 0);
   const missed = qs.map((q, n) => ({ q, n })).filter(({ n }) => !results[n]);
 
   function toggle(n, i, multi) {
@@ -172,9 +119,9 @@ function McqSitting({ qs, clock, minutes, onNew, onBack }) {
       {clock && <ExamClock minutes={minutes} />}
       {finished && (
         <section className="exam-score glass" aria-live="polite">
-          <h2>Score: {score} of {qs.length}</h2>
+          <h2>Score: {score} of {total}{weighted ? ' points' : ''}</h2>
           <p className="meta">
-            {Math.round((score / qs.length) * 100)}%. A “select ALL” question counts only when you choose every correct answer and nothing else. The real exam may mark partial answers differently, so treat this as the strict version.
+            {Math.round((score / total) * 100)}%. {weighted ? 'A “choose TWO” question counts 2 points only when you choose both correct answers and nothing else.' : 'A “select ALL” question counts only when you choose every correct answer and nothing else.'} The real exam may mark partial answers differently, so treat this as the strict version.
           </p>
           {missed.length > 0 && (
             <p className="meta">{missed.length} to revisit. Each one shows the correct answers and a link back to the slides.</p>
@@ -188,7 +135,7 @@ function McqSitting({ qs, clock, minutes, onNew, onBack }) {
           return (
             <article key={q.key} className="exam-q glass" aria-label={`Question ${n + 1}`}>
               <div className="exam-head">
-                <span className="pill">{q.multi ? 'Select ALL correct answers' : 'Choose one'}</span>
+                <span className="pill">{weighted ? (q.multi ? 'Choose TWO · 2 points' : 'Choose one · 1 point') : q.multi ? 'Select ALL correct answers' : 'Choose one'}</span>
                 <span className="meta">{n + 1} of {qs.length}</span>
               </div>
               <p className="question"><Rich text={q.q} /></p>
@@ -227,6 +174,21 @@ function McqSitting({ qs, clock, minutes, onNew, onBack }) {
                   <span><Rich text={q.explanation} /></span>
                 </div>
               )}
+              {finished && courseId && (
+                <div className="q-actions">
+                  <QuestionBookmark
+                    qKey={q.key}
+                    topicId={q.topicId}
+                    courseId={courseId}
+                    topicTitle={q.topicTitle}
+                    question={q.q}
+                    picked={[...set].map((i) => q.options[i]).join('; ') || 'No answer'}
+                    correct={q.correct.map((i) => q.options[i]).join('; ')}
+                    explanation={q.explanation}
+                    review={q.review}
+                  />
+                </div>
+              )}
               {finished && !ok && (
                 <Link className="text-link" to={`/topic/${q.topicId}?s=${q.review?.section || 'plain'}&slide=${q.review?.slide ?? 0}`}>
                   Review: {q.topicTitle}
@@ -239,12 +201,12 @@ function McqSitting({ qs, clock, minutes, onNew, onBack }) {
       <div className="row">
         {!finished ? (
           <button type="button" className="button" onClick={() => setFinished(true)}>
-            Finish and mark ({answered} of {qs.length} answered)
+            {compact ? 'Mark part A' : 'Finish and mark'} ({answered} of {qs.length} answered)
           </button>
         ) : (
-          <button type="button" className="button" onClick={onNew}>New set</button>
+          !compact && <button type="button" className="button" onClick={onNew}>New set</button>
         )}
-        <button type="button" className="button secondary" onClick={onBack}>Back to the exam menu</button>
+        {!compact && <button type="button" className="button secondary" onClick={onBack}>Back to the exam menu</button>}
       </div>
     </>
   );
@@ -335,6 +297,89 @@ function MockSets({ course, crumbs, pool }) {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+// Foundations of Sport Management: how to sit the exam and what to prepare for each likely essay theme.
+function ExamPrep({ practice }) {
+  const p = examPrep;
+  const totalMinutes = p.timePlan.reduce((n, x) => n + x.minutes, 0);
+  return (
+    <div className="stack-lg">
+      <section className="exam-format glass" aria-label="Format and time plan">
+        <h2>The exam and a time plan</h2>
+        <ul className="exam-parts">
+          {p.format.map((f) => (
+            <li key={f.part}><strong>{f.part}.</strong> {f.detail}</li>
+          ))}
+        </ul>
+        <p className="meta">{p.note}</p>
+        <h3>Time plan ({totalMinutes} minutes)</h3>
+        <ol className="exam-parts">
+          {p.timePlan.map((t) => (
+            <li key={t.part}><strong>{t.part}: {t.minutes} min</strong>{t.points ? ` (${t.points} points)` : ''}. {t.tip}</li>
+          ))}
+        </ol>
+      </section>
+
+      <section className="exam-format glass" aria-label="How to answer each part">
+        <h2>Part A. Multiple choice</h2>
+        <ul className="exam-parts">
+          {p.mcqTips.map((t, i) => (<li key={i}><Rich text={t} /></li>))}
+        </ul>
+        <h2>Part B. Short answers</h2>
+        <ul className="exam-parts">
+          {p.shortMethod.map((t, i) => (<li key={i}><Rich text={t} /></li>))}
+        </ul>
+        <h2>Part C. Essays</h2>
+        <ol className="exam-parts">
+          {p.essayMethod.map((e) => (
+            <li key={e.step}><strong>{e.step}.</strong> <Rich text={e.text} /></li>
+          ))}
+        </ol>
+        <p className="meta">{p.essayWords}</p>
+      </section>
+
+      {p.themes.map((t) => (
+        <section key={t.id} className="exam-format glass" aria-label={t.title}>
+          <h2>{t.title}</h2>
+          <p className="meta">{t.ask}</p>
+          <h3>What to cover</h3>
+          <ul className="exam-parts">
+            {t.timeline.map((x, i) => (<li key={i}><Rich text={x} /></li>))}
+          </ul>
+          <h3>Evidence to use</h3>
+          <ul className="exam-parts">
+            {t.evidence.map((x, i) => (<li key={i}><Rich text={x} /></li>))}
+          </ul>
+          <h3>Essay plan</h3>
+          <ol className="exam-parts">
+            {t.plan.map((x, i) => (<li key={i}><Rich text={x} /></li>))}
+          </ol>
+          <p className="meta">
+            <strong>Study:</strong>{' '}
+            {t.topics.map(([id, label], i) => (
+              <span key={id}>{i > 0 && ' · '}<Link className="text-link" to={`/topic/${id}`}>{label}</Link></span>
+            ))}
+          </p>
+          <div className="row">
+            <button type="button" className="button secondary" onClick={() => practice(t.practice.short)}>Practice the short answers ({t.practice.short.length})</button>
+            <button type="button" className="button" onClick={() => practice(t.practice.essay)}>Practice the essays ({t.practice.essay.length})</button>
+          </div>
+        </section>
+      ))}
+
+      <section className="exam-format glass" aria-label="Numbers to know">
+        <h2>Numbers and facts to know</h2>
+        <ul className="exam-parts">
+          {p.numbers.map(([k, v]) => (<li key={k}><strong>{k}.</strong> {v}</li>))}
+        </ul>
+        <h3>What is not covered yet</h3>
+        <ul className="exam-parts">
+          {p.gaps.map((g, i) => (<li key={i}><Rich text={g} /></li>))}
+        </ul>
+      </section>
     </div>
   );
 }
@@ -459,6 +504,7 @@ export default function ExamPracticePage() {
         {mock && ['mock', 'quick', 'multi'].includes(mode) && (
           <McqSitting
             key={mock.id}
+            courseId={course.id}
             qs={mock.qs}
             clock={mode === 'mock'}
             minutes={fmt.minutes}
@@ -561,7 +607,7 @@ export default function ExamPracticePage() {
         {mock && ['mock', 'mcq', 'open'].includes(mode) && (
           <>
             {mock.qs.length > 0 && (
-              <McqSitting key={mock.id} qs={mock.qs} clock={mode === 'mock'} minutes={120} onNew={() => startBank(mode)} onBack={leave} />
+              <McqSitting key={mock.id} courseId={course.id} qs={mock.qs} clock={mode === 'mock'} minutes={120} onNew={() => startBank(mode)} onBack={leave} />
             )}
             {mock.opens.length > 0 && (
               <>
@@ -588,23 +634,28 @@ export default function ExamPracticePage() {
   // ------------------------------------------------------------------ courses with a known exam format
   if (course.examFormat) {
     const fmt = course.examFormat;
+    const titles = Object.fromEntries(topicsForCourse(course.id).map((t) => [t.id, t.title]));
     const shorts = bank.filter((b) => b.q.kind === 'short');
     const essays = bank.filter((b) => b.q.kind === 'essay');
     const core = essays.filter((b) => b.q.group === 'core');
     const choice = essays.filter((b) => b.q.group === 'choice');
+    const twoAnswer = bank.filter((b) => b.q.kind === 'mcq' && b.q.answers.length > 1).length;
+    const byId = Object.fromEntries(bank.map((b) => [b.q.id, b]));
 
     function startMock() {
-      setMock(buildMock(
-        bank.map((b) => b.q),
-        mcq,
-      ));
+      setMock(buildMock(bank.map((b) => b.q), mcq, titles));
       setMode('mock');
     }
     function draw(m) {
-      if (m === 'short') setDrawn(shuffle(shorts).slice(0, 5));
+      if (m === 'short') setDrawn(shuffle(shorts).slice(0, 4));
       if (m === 'essay') setDrawn([shuffle(core)[0], ...shuffle(choice).slice(0, 2)]);
       if (m === 'older') setDrawn(shuffle(pool).slice(0, Math.min(5, pool.length)));
       setMode(m);
+    }
+    // Practice a chosen set of items from the exam prep guide.
+    function practice(ids) {
+      setDrawn(ids.map((id) => byId[id]).filter(Boolean));
+      setMode('chosen');
     }
 
     const back = (
@@ -631,23 +682,28 @@ export default function ExamPracticePage() {
                 ))}
               </ol>
               <p className="meta"><strong>It tests:</strong> {fmt.focus}</p>
-              <p className="meta">The instructor has not given marks per question, so the marks here are practice marks: one per point in a short answer, and 20 for an essay.</p>
+              <p className="meta">The multiple choice part is 14 single-answer questions (1 point) and 3 “choose TWO” questions (we count 2 points each) to reach 20. The short answers here are 8, 8, 7 and 7 points, and the essays are 17 and 18 points. Those splits are our assumption, since the instructor gave only the totals.</p>
             </section>
             <div className="exam-modes">
               <button type="button" className="exam-mode nm irid" onClick={startMock}>
                 <Icon name="dice" size={22} />
                 <b>Full mock exam</b>
-                <span>{MCQ_MOCK} multiple choice, 5 short answers, 1 core essay and 1 essay from two. With the 2-hour clock.</span>
+                <span>17 multiple choice (3 choose-two), 4 short answers and 2 essays (one compulsory, one from two). 85 points, with the 2-hour clock.</span>
+              </button>
+              <button type="button" className="exam-mode nm irid" onClick={() => setMode('prep')}>
+                <Icon name="practice" size={22} />
+                <b>Exam prep guide</b>
+                <span>Time plan, how to write short answers and essays, and plans for technology, the five pillars, and women’s sport and pay.</span>
               </button>
               <button type="button" className="exam-mode nm irid" onClick={() => setMode('mcq')}>
                 <Icon name="practice" size={22} />
                 <b>Multiple choice</b>
-                <span>{mcq.length} questions across all topics, in the Quick test.</span>
+                <span>{mcq.length + bank.filter((b) => b.q.kind === 'mcq').length} questions, including {twoAnswer} choose-two, in the Quick test and the daily quiz.</span>
               </button>
               <button type="button" className="exam-mode nm irid" onClick={() => draw('short')}>
                 <Icon name="practice" size={22} />
                 <b>Short answers ({shorts.length})</b>
-                <span>5 random questions. Answer with 5 to 6 points, then mark yourself.</span>
+                <span>4 random questions. Answer with one separate point per mark, then mark yourself.</span>
               </button>
               <button type="button" className="exam-mode nm irid" onClick={() => draw('essay')}>
                 <Icon name="practice" size={22} />
@@ -665,27 +721,35 @@ export default function ExamPracticePage() {
           </>
         )}
 
+        {mode === 'prep' && (
+          <>
+            <ExamPrep practice={practice} />
+            {back}
+          </>
+        )}
+
         {mode === 'mock' && mock && (
           <>
             <ExamClock minutes={fmt.minutes} />
             <section className="stack" aria-label="Part A multiple choice">
-              <h2 className="exam-section">Part A. Multiple choice</h2>
-              <MockMcq qs={mock.mcq} courseId={course.id} />
+              <h2 className="exam-section">Part A. Multiple choice (20 points)</h2>
+              <p className="meta">17 questions. Choose the best answer. Three questions say “choose TWO” and need both correct answers.</p>
+              <McqSitting qs={mock.mcq} weighted compact courseId={course.id} />
             </section>
             <section className="stack" aria-label="Part B short answers">
-              <h2 className="exam-section">Part B. Short answers</h2>
-              <p className="meta">Answer each with 5 to 6 points. Bullet points are fine.</p>
+              <h2 className="exam-section">Part B. Short answers (30 points)</h2>
+              <p className="meta">Four questions. Give one separate, specific point for every mark. Short sentences or bullet points are fine.</p>
               {mock.shorts.map((q, i) => (
-                <ExamQuestion key={q.id} q={q} qid={`bank:${q.id}`} heading={`${i + 1} of ${mock.shorts.length} · ${q.area}`} />
+                <ExamQuestion key={q.id} q={q} qid={`bank:${q.id}`} heading={`${i + 1} of ${mock.shorts.length} · ${q.area}`} note={q.note} />
               ))}
             </section>
             <section className="stack" aria-label="Part C essays">
-              <h2 className="exam-section">Part C. Essays</h2>
-              <p className="meta">Essay 1 is compulsory. For essay 2, choose one of the two options.</p>
-              <ExamQuestion q={mock.core} qid={`bank:${mock.core.id}`} heading={`Essay 1 (everyone) · ${mock.core.area}`} />
+              <h2 className="exam-section">Part C. Essays (35 points)</h2>
+              <p className="meta">Write proper essays with an introduction, body and conclusion. Essay 1 is compulsory. For essay 2, choose one of the two options.</p>
+              <ExamQuestion q={mock.core} qid={`bank:${mock.core.id}`} heading={`Essay 1 (everyone) · ${mock.core.area}`} note={mock.core.note} />
               <p className="meta"><strong>Essay 2: choose one of these two.</strong></p>
               {mock.choice.map((q, i) => (
-                <ExamQuestion key={q.id} q={q} qid={`bank:${q.id}`} heading={`Option ${String.fromCharCode(65 + i)} · ${q.area}`} />
+                <ExamQuestion key={q.id} q={q} qid={`bank:${q.id}`} heading={`Option ${String.fromCharCode(65 + i)} · ${q.area}`} note={q.note} />
               ))}
             </section>
             <div className="row">
@@ -697,7 +761,7 @@ export default function ExamPracticePage() {
 
         {mode === 'mcq' && (
           <div className="glass" style={{ padding: 24 }}>
-            <p>The multiple choice part uses the same questions as the Quick test, which also shows a review link for every answer you miss.</p>
+            <p>The multiple choice questions are in the Quick test, which shows a review link for every answer you miss. The extra choose-two questions appear in the daily quiz and in the full mock exam.</p>
             <div className="row">
               <Link to={`/course/${course.id}/test`} className="button fit">Open the Quick test</Link>
               {back}
@@ -705,7 +769,7 @@ export default function ExamPracticePage() {
           </div>
         )}
 
-        {(mode === 'short' || mode === 'essay' || mode === 'older') && drawn && (
+        {(mode === 'short' || mode === 'essay' || mode === 'older' || mode === 'chosen') && drawn && (
           <>
             {mode === 'essay' && (
               <p className="meta">Essay 1 is the one everyone answers. Pick one of the other two for essay 2, and plan your argument before you read the model answer.</p>
@@ -722,7 +786,7 @@ export default function ExamPracticePage() {
               })}
             </div>
             <div className="row">
-              <button type="button" className="button" onClick={() => draw(mode)}>New random set</button>
+              {mode !== 'chosen' && <button type="button" className="button" onClick={() => draw(mode)}>New random set</button>}
               {back}
             </div>
           </>

@@ -138,9 +138,9 @@ export const DEADLINES = [
     brief: {
       objective: 'Assess your understanding of fan engagement, sports marketing and its concepts, and media consumption and distribution, together with your critical thinking.',
       points: [
-        { label: 'Multiple choice', text: 'Questions on the concepts from the lectures.' },
-        { label: 'Short answers', text: '4 to 5 questions (for example: what are data analytics and how are they used in sport?). Each is worth 5 to 6 points, so answer with an equal number of points. Some can be written as bullet points.' },
-        { label: 'Essays', text: '2 questions. One essay everyone answers, and one you choose from two options.' },
+        { label: 'Multiple choice', text: '17 questions, 20 points in total. Basic facts and definitions: choose the best answer. Three questions have two correct answers.' },
+        { label: 'Short answers', text: '4 questions, 30 points in total, about 6 to 7 points each (for example: what are data analytics and how are they relevant to sporting organizations?). Key issues and concepts and recall of relevant information, not a big essay.' },
+        { label: 'Essays', text: '2 essays, 35 points in total. The first is compulsory, then pick one of two options. Write proper essays with an introduction, body and conclusion. Contemporary challenges such as technology in sport, the five pillars and their interconnection, and women\u2019s sport and the pay difference.' },
         { label: 'Setup', text: 'Two hours, on a computer, not on paper.' },
       ],
     },

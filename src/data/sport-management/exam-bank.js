@@ -1,13 +1,25 @@
 // Foundations of Sport Management: practice questions that match the real final exam (Wed 16 December 2026).
-// Format as announced by the instructor: multiple choice, 4 to 5 short answers (5 to 6 points each, bullet
-// points allowed), and 2 essays (one everyone answers, one chosen from two options). Two hours, on a computer.
+// Format as given by the instructor (2 hours, on a computer):
+//   17 multiple choice (20 points; 3 questions have two correct answers), 4 short answers (30 points, about 6 to 7 each),
+//   and 2 essays (35 points; the first is compulsory, then pick one of two options).
+// The items written for that format (technology in sport, the five pillars, women's sport and pay, plus select-two
+// multiple choice) live in exam-bank-final.js. The older items below are shorter 5 and 6 point short answers and
+// 20-mark essays: they stay as extra practice and are not used in the full mock exam.
 // Content focus: fan engagement, sports marketing and its concepts, media (consumption and distribution),
-// and critical thinking. The real marks per question have not been announced, so marks here are practice marks:
-// a short answer is worth one mark per point, and an essay is worth 20.
+// and critical thinking.
 //
 // Every model answer is built from the lecture slides already in this app (see each item's `topic`).
+import { finalExamItems } from './exam-bank-final.js';
 
-export const EXAM_AREAS = ['Fan engagement', 'Sports marketing', 'Media, consumption and distribution', 'Sponsorship'];
+export const EXAM_AREAS = [
+  'Fan engagement',
+  'Sports marketing',
+  'Media, consumption and distribution',
+  'Sponsorship',
+  'Technology in sport',
+  'Ecosystem and stakeholders',
+  'Women’s sport and pay',
+];
 
 export const examBank = [
   // ================================================================ SHORT ANSWERS (5 or 6 points)
@@ -617,4 +629,7 @@ export const examBank = [
       'Reaches a reasoned conclusion (1)',
     ],
   },
+
+  // ================================================================ written for the announced exam format
+  ...finalExamItems,
 ];
