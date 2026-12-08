@@ -48,7 +48,7 @@ export default function ({ eq, ok_ }) {
   eq(key('m46'), 'It is below .05.', 'MR bank: m46 keyed to the scheme');
   eq(key('m64'), 'Probability of obtaining a result at least as extreme as observed, under the null model.', 'MR bank: m64 (p-value definition) keyed to the scheme');
   eq(key('m69'), 'Stratified random sampling uses random selection within groups, whereas quota sampling uses non-random recruitment within predefined categories.', 'MR bank: m69 keyed to the scheme');
-  eq(key('m72'), '0.7', 'MR bank: m72 slope question keyed to 0.7');
+  eq(key('m72'), '0.7.', 'MR bank: m72 slope question keyed to 0.7');
   eq(key('m83'), 'Qualtrics.', 'MR bank: m83 keyed to Qualtrics');
 
   // The daily quiz uses only the bank for this course, and skips the open-ended items.
