@@ -451,10 +451,6 @@ export default function ExamPracticePage() {
       setMode(null);
       setMock(null);
     };
-    function startOlder() {
-      setDrawn(shuffle(pool).slice(0, Math.min(5, pool.length)));
-      setMode('older');
-    }
 
     return (
       <div className="stack-lg narrow" data-course={course.id}>
@@ -491,13 +487,6 @@ export default function ExamPracticePage() {
                 <b>“Select ALL” drill ({multis.length})</b>
                 <span>10 questions that all have more than one correct answer. The hardest type to get right.</span>
               </button>
-              {pool.length > 0 && (
-                <button type="button" className="exam-mode nm irid" onClick={() => startOlder()}>
-                  <Icon name="practice" size={22} />
-                  <b>Written practice ({pool.length})</b>
-                  <span>Longer questions with model answers. Not in the real format, but good for understanding.</span>
-                </button>
-              )}
             </div>
           </>
         )}
@@ -512,20 +501,6 @@ export default function ExamPracticePage() {
             onNew={() => start(mode)}
             onBack={leave}
           />
-        )}
-
-        {mode === 'older' && drawn && (
-          <>
-            <div className="stack">
-              {drawn.map((item, i) => (
-                <ExamQuestion key={item.qid} q={item.q} qid={item.qid} heading={`${i + 1} of ${drawn.length} · ${item.topic}`} />
-              ))}
-            </div>
-            <div className="row">
-              <button type="button" className="button" onClick={() => startOlder()}>New random set</button>
-              <button type="button" className="button secondary" onClick={() => { setMode(null); setDrawn(null); }}>Back to the exam menu</button>
-            </div>
-          </>
         )}
       </div>
     );
