@@ -5500,3 +5500,70 @@ td.bad {
     right: 22px;
   }
 }
+
+/* ---------- question bank browser ---------- */
+.bank-controls {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+}
+.bank-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+.bank-opts {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+.bank-opt {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: var(--r-sm);
+  background: var(--nm-bg);
+  box-shadow: inset 2px 2px 6px var(--nm-dark), inset -2px -2px 6px var(--nm-light);
+}
+.bank-opt .option-mark {
+  margin-top: -2px;
+}
+.bank-opt.right {
+  background: var(--good-soft);
+  box-shadow: 0 0 0 2px var(--good);
+}
+.bank-opt.right .option-mark {
+  color: var(--bg);
+  background: var(--good);
+  box-shadow: none;
+}
+.bank-marking {
+  margin: 4px 0 0;
+  padding-left: 1.2rem;
+  display: grid;
+  gap: 4px;
+}
+
+a.exam-mode {
+  text-decoration: none;
+}
+
+.bank-topic {
+  display: grid;
+  gap: 6px;
+}
+.bank-topic select {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font: inherit;
+  background: var(--nm-bg);
+  box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light);
+}

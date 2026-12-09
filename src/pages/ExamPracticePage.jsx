@@ -593,6 +593,11 @@ export default function ExamPracticePage() {
                 <b>Open-ended ({opens.length})</b>
                 <span>Write a 15-word answer, then compare with the model answer.</span>
               </button>
+              <Link to={`/course/${course.id}/bank`} className="exam-mode nm irid">
+                <Icon name="info" size={22} />
+                <b>Browse the whole bank ({(course.examBank || []).length})</b>
+                <span>Every question with its answer: search, filter by topic, and check what you got wrong.</span>
+              </Link>
             </div>
           </>
         )}

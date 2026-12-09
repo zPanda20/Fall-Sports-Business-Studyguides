@@ -85,6 +85,12 @@ export default function CoursePage() {
               Exam practice ({examCount})
             </Link>
           )}
+          {course.bankExam && (course.examBank || []).length > 0 && (
+            <Link to={`/course/${course.id}/bank`} className="button fit secondary">
+              <Icon name="info" size={20} />
+              Question bank ({course.examBank.length})
+            </Link>
+          )}
         </div>
       </header>
 

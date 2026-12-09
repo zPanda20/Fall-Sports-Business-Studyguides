@@ -16,6 +16,7 @@ import BookmarksPage from './pages/BookmarksPage.jsx';
 import DeadlinesPage from './pages/DeadlinesPage.jsx';
 import QuickTestPage from './pages/QuickTestPage.jsx';
 import ExamPracticePage from './pages/ExamPracticePage.jsx';
+import QuestionBankPage from './pages/QuestionBankPage.jsx';
 import CompanionsPage from './pages/CompanionsPage.jsx';
 import DailyPage from './pages/DailyPage.jsx';
 import CompanionLayer from './companions/CompanionLayer.jsx';
@@ -190,6 +191,7 @@ export default function App() {
         <Route path="companions" element={<CompanionsPage />} />
         <Route path="course/:courseId/test" element={<QuickTestPage />} />
         <Route path="course/:courseId/exam" element={<ExamPracticePage />} />
+        <Route path="course/:courseId/bank" element={<QuestionBankPage />} />
         <Route path="course/:courseId" element={<CoursePage />} />
         <Route path="course/:courseId/flashcards" element={<FlashcardsPage />} />
         <Route path="topic/:topicId" element={<TopicPage />} />
