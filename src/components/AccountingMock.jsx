@@ -22,13 +22,15 @@ function load(id) {
 }
 
 // ---------------------------------------------------------------------------------------- answer boxes
-function NumberBox({ id, label, answers, set, locked, mark, correct, wide }) {
+const showCorrect = (unit, v) => (unit === '%' ? `${v}%` : unit === 'units' ? `${Math.round(v).toLocaleString('en-US')} units` : money(v));
+
+function NumberBox({ id, label, answers, set, locked, mark, correct, wide, unit = '$' }) {
   const state = locked ? (mark ? 'ok' : 'bad') : '';
   return (
     <label className={`mock-num ${state}${wide ? ' wide' : ''}`}>
       <span className="mock-num-label">{label}</span>
       <span className="mock-num-box">
-        <span aria-hidden="true">$</span>
+        {unit === '$' && <span aria-hidden="true">$</span>}
         <input
           type="text"
           inputMode="decimal"
@@ -36,10 +38,11 @@ function NumberBox({ id, label, answers, set, locked, mark, correct, wide }) {
           value={answers[id] ?? ''}
           disabled={locked}
           onChange={(e) => set(id, e.target.value)}
-          aria-label={`${label}, in dollars`}
+          aria-label={`${label}, ${unit === '$' ? 'in dollars' : unit === '%' ? 'as a percentage' : 'in units'}`}
         />
+        {unit !== '$' && <span aria-hidden="true">{unit === '%' ? '%' : 'units'}</span>}
       </span>
-      {locked && !mark && <span className="mock-correct-inline">Correct: {money(correct)}</span>}
+      {locked && !mark && <span className="mock-correct-inline">Correct: {showCorrect(unit, correct)}</span>}
       {locked && mark && <span className="mock-correct-inline good">Correct</span>}
     </label>
   );
@@ -732,6 +735,73 @@ function Worked6({ q }) {
   );
 }
 
+// ---------------------------------------------------------------------------------------- Chapter 20: cost-volume-profit
+function QuestionCvp({ q, answers, set, locked, marks }) {
+  const key = (id) => `c${q.n}:${id}`;
+  return (
+    <>
+      {q.intro.map((p, i) => (
+        <p key={i}>{p}</p>
+      ))}
+      <div className="mock-scroll">
+        <table className="mock-data-table">
+          <thead>
+            <tr>
+              {q.table.head.map((h) => (
+                <th key={h}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {q.table.rows.map((r) => (
+              <tr key={r[0]}>
+                {r.map((cell, i) => (i === 0 ? <th key={i} scope="row">{cell}</th> : <td key={i}>{cell}</td>))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {q.parts.map((part) => (
+        <section key={part.letter} className="mock-part" aria-label={`Part ${part.letter}`}>
+          <h3>{part.letter}. {part.text}</h3>
+          <div className="mock-grid2">
+            {(part.boxes || []).map((b) => (
+              <NumberBox key={b.id} id={key(b.id)} label={b.label} unit={b.unit} answers={answers} set={set} locked={locked} mark={marks[key(b.id)]} correct={b.answer} />
+            ))}
+            {part.select && (
+              <label className={`mock-field${locked ? (marks[key(part.select.id)] ? ' ok' : ' bad') : ''}`}>
+                <span>{part.select.label}</span>
+                <select value={answers[key(part.select.id)] || ''} disabled={locked} onChange={(e) => set(key(part.select.id), e.target.value)}>
+                  <option value="">Choose a product</option>
+                  {part.select.options.map((o) => (
+                    <option key={o} value={o}>{o}</option>
+                  ))}
+                </select>
+                {locked && !marks[key(part.select.id)] && <span className="mock-correct-inline">Correct: {part.select.answer}</span>}
+                {locked && marks[key(part.select.id)] && <span className="mock-correct-inline good">Correct</span>}
+              </label>
+            )}
+          </div>
+        </section>
+      ))}
+      <p className="meta">Type plain numbers. For a percentage, type 75 or 75%. No rounding is needed: every answer is a whole number.</p>
+    </>
+  );
+}
+
+function WorkedCvp({ q }) {
+  return (
+    <div className="stack">
+      {q.worked.map((w) => (
+        <details key={w.title} className="mock-worked" open>
+          <summary>{w.title}</summary>
+          <Explain idea={w.idea} working={w.working} mistake={w.mistake} />
+        </details>
+      ))}
+    </div>
+  );
+}
+
 // ---------------------------------------------------------------------------------------- the whole sitting
 export default function MockSitting({ exam, clock, onBack, onOther }) {
   const [state, setState] = useState(() => load(exam.id));
@@ -765,10 +835,10 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
       {clock}
       <section className="exam-score glass" aria-live="polite">
         <h2>{exam.label}: {exam.subtitle}</h2>
-        <p className="meta">About {exam.minutes} minutes of work. The clock is set for the full 120.</p>
+        <p className="meta">About {exam.minutes} minutes of work.{exam.practice ? '' : ' The clock is set for the full 120.'}</p>
         <p className="meta">
           {done.length === 0
-            ? `Work through the ${exam.questions.length} questions, then press “Check” under each one. Your answers are saved on this device, so you can leave and come back. The account lists and adjustment types are always one tap away: use the “Account lists” button at the bottom of the screen.`
+            ? `Work through the ${exam.questions.length} questions, then press “Check” under each one. Your answers are saved on this device, so you can leave and come back. ${exam.practice ? '' : 'The account lists and adjustment types are always one tap away: use the “Account lists” button at the bottom of the screen.'}`
             : `Checked ${done.length} of ${exam.questions.length} questions. Score so far: ${got} of ${of} (${Math.round((got / of) * 100)}%).`}
         </p>
       </section>
@@ -796,6 +866,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
             {q.kind === 'cashflow' && <Question4 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             {q.kind === 'effects' && <Question5 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             {q.kind === 'closing' && <Question6 q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
+            {q.kind.startsWith('cvp') && <QuestionCvp q={q} answers={answers} set={set} locked={locked} marks={sc.marks} />}
             <div className="row">
               <button type="button" className="button" onClick={() => toggleCheck(q.n)}>
                 {locked ? 'Edit my answers' : `Check question ${q.n}`}
@@ -810,6 +881,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
                 {q.kind === 'cashflow' && <Worked4 q={q} />}
                 {q.kind === 'effects' && <Worked5 q={q} />}
                 {q.kind === 'closing' && <Worked6 q={q} />}
+                {q.kind.startsWith('cvp') && <WorkedCvp q={q} />}
               </div>
             )}
           </article>
@@ -822,7 +894,7 @@ export default function MockSitting({ exam, clock, onBack, onOther }) {
         <button type="button" className="button secondary" onClick={onBack}>Back to the exam menu</button>
       </div>
       <p className="meta">The marks are practice marks: one point per answer box, one per journal entry, and one per row of effects. The real marks have not been announced.</p>
-      <MockReference exam={exam} />
+      {!exam.practice && <MockReference exam={exam} />}
     </div>
   );
 }

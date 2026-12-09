@@ -6,6 +6,7 @@
 //   Question 3: '3:tx:<index>' (rows of an entry), '3:sh:<class><Field>', '3:eq:<line>'
 //   Question 4: '4:c:<item>' (cash flow class), '4:a:<row>' (Add or Subtract), '4:gl', '4:op', '4:inv', '4:fin', '4:cash'
 //   Question 5: '5:f:<event>' (six effects), '5:ni', '5:liab', '5:eq', '5:assets'
+//   Chapter 20 practice: 'c<n>:<box>' for the boxes of question n, and its one choice
 //   Question 6: '6:t:<index>' (T or P), '6:e:<index>' (rows of a closing entry), '6:is', '6:re', '6:pc', '6:wc'
 // An entry is graded as a whole (one point). Every other box is one point, except an effects row, which is one point
 // when all six effects are right.
@@ -40,6 +41,15 @@ export function gradeEntry(expected, rows) {
     pool.splice(i, 1);
   }
   return true;
+}
+
+// A percentage box accepts 75, 75% or 0.75. Every other box takes a plain number.
+export function gradeCvp(value, box) {
+  if (box.unit !== '%') return gradeNumber(value, box.answer);
+  const raw = String(value ?? '').replace('%', '').trim();
+  if (raw === '') return false;
+  const n = parseAmount(raw);
+  return Number.isFinite(n) && (Math.abs(n - box.answer) < 1e-9 || (n > 0 && n <= 1 && Math.abs(n * 100 - box.answer) < 1e-9));
 }
 
 export function gradeNumber(value, expected, tolerance = 0) {
@@ -93,6 +103,11 @@ export function solution(q) {
   } else if (q.kind === 'effects') {
     q.events.forEach((e) => { out[`5:f:${e.n}`] = { ...e.effects }; });
     for (const k of ['ni', 'liab', 'eq', 'assets']) out[`5:${k}`] = String(q.totals[k]);
+  } else if (q.kind.startsWith('cvp')) {
+    for (const part of q.parts) {
+      for (const b of part.boxes || []) out[`c${q.n}:${b.id}`] = String(b.answer);
+      if (part.select) out[`c${q.n}:${part.select.id}`] = part.select.answer;
+    }
   } else if (q.kind === 'closing') {
     q.classify.forEach((it, i) => { out[`6:t:${i}`] = it.answer; });
     q.closing.forEach((c, i) => { out[`6:e:${i}`] = rowsOf(c.entries, c.rows); });
@@ -134,6 +149,11 @@ export function scoreQuestion(q, answers) {
       marks[`5:f:${e.n}`] = EFFECT_COLUMNS.every((c) => f[c.key] === e.effects[c.key]);
     }
     for (const k of ['ni', 'liab', 'eq', 'assets']) marks[`5:${k}`] = gradeNumber(answers[`5:${k}`], q.totals[k]);
+  } else if (q.kind.startsWith('cvp')) {
+    for (const part of q.parts) {
+      for (const b of part.boxes || []) marks[`c${q.n}:${b.id}`] = gradeCvp(answers[`c${q.n}:${b.id}`], b);
+      if (part.select) marks[`c${q.n}:${part.select.id}`] = answers[`c${q.n}:${part.select.id}`] === part.select.answer;
+    }
   } else if (q.kind === 'closing') {
     q.classify.forEach((it, i) => { marks[`6:t:${i}`] = answers[`6:t:${i}`] === it.answer; });
     q.closing.forEach((c, i) => { marks[`6:e:${i}`] = gradeEntry(c.entries, answers[`6:e:${i}`]); });

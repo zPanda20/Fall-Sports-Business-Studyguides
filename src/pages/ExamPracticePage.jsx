@@ -8,7 +8,10 @@ import QuestionBookmark from '../components/QuestionBookmark.jsx';
 import { mcqPool } from './QuickTestPage.jsx';
 import MockSitting from '../components/AccountingMock.jsx';
 import GuidedMock from '../components/AccountingGuided.jsx';
-import { mockExams, getMock } from '../data/accounting/mock-exams.js';
+import { mockExams, getMock as getMockExam } from '../data/accounting/mock-exams.js';
+import { cvpPractice } from '../data/accounting/cvp-practice.js';
+
+const getMock = (id) => getMockExam(id) || cvpPractice.find((m) => m.id === id);
 import { useProgress } from '../lib/progress.js';
 import { examPrep } from '../data/sport-management/exam-prep.js';
 
@@ -243,6 +246,7 @@ function MockSets({ course, crumbs, pool }) {
               <li><strong>Effects of events.</strong> How nine events change revenue, expenses, net income, assets, liabilities and owners’ equity, and the totals.</li>
               <li><strong>Closing the books.</strong> Temporary and permanent accounts, the four closing entries, retained earnings, the post-closing trial balance and working capital.</li>
             </ol>
+            <p>The <strong>Chapter 20 practice</strong> sets are extra. They cover cost-volume-profit analysis, in the style of the exercises in the instructor’s Chapter 20 document (and written from scratch, with new numbers). Each set has three questions: break-even and target profit in units, the same in dollars with a margin of safety, and break-even with three products and a sales mix. They have no clock and take about 40 minutes.</p>
             <p className="meta">No question is repeated between mock exams. The guided mock exam walks through Mock exam 1, the exam as given, step by step. The account lists and adjustment types stay one tap away on every question. Marks here are practice marks, since the real marks per part have not been announced.</p>
           </section>
           <div className="exam-modes">
@@ -261,6 +265,16 @@ function MockSets({ course, crumbs, pool }) {
                 </button>
               );
             })}
+            {cvpPractice.map((m) => {
+              const last = progress.exams[`acc-mock:${m.id}`];
+              return (
+                <button key={m.id} type="button" className="exam-mode nm irid" onClick={() => { setVer(m.id); setMode('sit'); }}>
+                  <Icon name="practice" size={22} />
+                  <b>{m.label}</b>
+                  <span>Cost-volume-profit: {m.subtitle}. About {m.minutes} minutes.{last ? ` Last score: ${last.got} of ${last.of}.` : ''}</span>
+                </button>
+              );
+            })}
             {pool.length > 0 && (
               <button type="button" className="exam-mode nm irid" onClick={() => { setDrawn(shuffle(pool).slice(0, Math.min(5, pool.length))); setMode('older'); }}>
                 <Icon name="practice" size={22} />
@@ -276,9 +290,12 @@ function MockSets({ course, crumbs, pool }) {
         <MockSitting
           key={exam.id}
           exam={exam}
-          clock={<ExamClock minutes={120} />}
+          clock={exam.practice ? null : <ExamClock minutes={120} />}
           onBack={back}
-          onOther={() => { setVer(mockExams[(mockExams.findIndex((m) => m.id === ver) + 1) % mockExams.length].id); }}
+          onOther={() => {
+            const group = exam.practice ? cvpPractice : mockExams;
+            setVer(group[(group.findIndex((m) => m.id === ver) + 1) % group.length].id);
+          }}
         />
       )}
 
