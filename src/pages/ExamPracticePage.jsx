@@ -14,6 +14,7 @@ import { cvpPractice } from '../data/accounting/cvp-practice.js';
 const getMock = (id) => getMockExam(id) || cvpPractice.find((m) => m.id === id);
 import { useProgress } from '../lib/progress.js';
 import { examPrep } from '../data/sport-management/exam-prep.js';
+import { essayPrompts } from '../data/time-management/essay-prompts.js';
 
 function shuffle(list) {
   const a = [...list];
@@ -623,6 +624,120 @@ export default function ExamPracticePage() {
                 <button type="button" className="button secondary" onClick={leave}>Back to the exam menu</button>
               </div>
             )}
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // ------------------------------------------------------------------ 6 multiple choice + a reflective essay (Time Management)
+  // The final is 1 hour: 6 multiple choice questions and a self-reflection essay of about 10 lines. No sample questions were shared.
+  if (course.reflectiveExam) {
+    const fmt = course.examFormat;
+    const titles = Object.fromEntries(topicsForCourse(course.id).map((t) => [t.id, t.title]));
+    const asItem = (q) => prepItem({ id: q.key, topic: q.topicId, q: q.q, options: q.options, answers: [q.answer], explanation: q.explanation, review: q.review }, titles[q.topicId] || q.topicId);
+    const six = () => shuffle(mcq).slice(0, 6).map(asItem);
+    const startSitting = (kind) => {
+      setMock({ kind, id: Date.now(), qs: six(), essay: shuffle(essayPrompts)[0] });
+      setMode(kind);
+    };
+    const leave = () => { setMode(null); setMock(null); setDrawn(null); };
+    const back = (
+      <div className="row">
+        <button type="button" className="button secondary" onClick={leave}>Back to the exam menu</button>
+      </div>
+    );
+
+    return (
+      <div className="stack-lg narrow" data-course={course.id}>
+        <header className="stack">
+          {crumbs}
+          <h1>Exam practice</h1>
+          <p className="lead">Built to match the announced final: {fmt.minutes} minutes, 6 multiple choice questions and a short reflective essay.</p>
+        </header>
+
+        {mode === null && (
+          <>
+            <section className="exam-format glass" aria-label="The real exam format">
+              <h2>What the real exam looks like</h2>
+              <ol className="exam-parts">
+                {fmt.parts.map((pt) => (
+                  <li key={pt.name}><strong>{pt.name}.</strong> {pt.detail}</li>
+                ))}
+              </ol>
+              <p className="meta"><strong>It tests:</strong> {fmt.focus}</p>
+              <p className="meta">The instructor has not shared sample questions or the essay prompt, so everything here is written for this guide. Questions cover only the sessions added so far. Time management and emotions will be added when those slides arrive.</p>
+            </section>
+            <div className="exam-modes">
+              <button type="button" className="exam-mode nm irid" onClick={() => startSitting('mock')}>
+                <Icon name="dice" size={22} />
+                <b>Full mock exam</b>
+                <span>6 multiple choice questions and 1 reflective essay of about 10 lines, with the 1-hour clock.</span>
+              </button>
+              <button type="button" className="exam-mode nm irid" onClick={() => startSitting('mcq')}>
+                <Icon name="practice" size={22} />
+                <b>6 multiple choice</b>
+                <span>A random set of 6 from all topics, with no clock. Each wrong answer links back to the topic.</span>
+              </button>
+              <button type="button" className="exam-mode nm irid" onClick={() => startSitting('essay')}>
+                <Icon name="practice" size={22} />
+                <b>Reflective essay ({essayPrompts.length} prompts)</b>
+                <span>One random prompt. Write about 10 lines about yourself, then check your points against the model structure.</span>
+              </button>
+              {pool.length > 0 && (
+                <button type="button" className="exam-mode nm irid" onClick={() => { setDrawn(shuffle(pool).slice(0, Math.min(3, pool.length))); setMode('topic'); }}>
+                  <Icon name="practice" size={22} />
+                  <b>Topic questions ({pool.length})</b>
+                  <span>Short written questions from each topic. Good for revising the ideas in your own words.</span>
+                </button>
+              )}
+            </div>
+          </>
+        )}
+
+        {mode === 'mock' && mock && (
+          <>
+            <ExamClock minutes={fmt.minutes} />
+            <section className="stack" aria-label="Part 1 multiple choice">
+              <h2 className="exam-section">Part 1. Multiple choice (6 questions)</h2>
+              <McqSitting key={mock.id} qs={mock.qs} compact courseId={course.id} />
+            </section>
+            <section className="stack" aria-label="Part 2 reflective essay">
+              <h2 className="exam-section">Part 2. Reflective essay (about 10 lines)</h2>
+              <ExamQuestion q={mock.essay} qid={`reflect:${mock.essay.id}`} heading="Self-reflection" note={mock.essay.note} />
+            </section>
+            <div className="row">
+              <button type="button" className="button" onClick={() => startSitting('mock')}>New mock exam</button>
+              {back}
+            </div>
+          </>
+        )}
+
+        {mode === 'mcq' && mock && (
+          <McqSitting key={mock.id} qs={mock.qs} courseId={course.id} onNew={() => startSitting('mcq')} onBack={leave} />
+        )}
+
+        {mode === 'essay' && mock && (
+          <>
+            <ExamQuestion key={mock.id} q={mock.essay} qid={`reflect:${mock.essay.id}`} heading="Self-reflection" note={mock.essay.note} />
+            <div className="row">
+              <button type="button" className="button" onClick={() => startSitting('essay')}>New prompt</button>
+              {back}
+            </div>
+          </>
+        )}
+
+        {mode === 'topic' && drawn && (
+          <>
+            <div className="stack">
+              {drawn.map((item, i) => (
+                <ExamQuestion key={item.qid} q={item.q} qid={item.qid} heading={`${i + 1} of ${drawn.length} · ${item.topic}`} />
+              ))}
+            </div>
+            <div className="row">
+              <button type="button" className="button" onClick={() => setDrawn(shuffle(pool).slice(0, Math.min(3, pool.length)))}>New random set</button>
+              {back}
+            </div>
           </>
         )}
       </div>

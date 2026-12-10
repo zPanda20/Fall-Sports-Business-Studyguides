@@ -34,6 +34,9 @@ import { accountingProcessTopic } from './accounting/accounting-process.js';
 import { statementsAndNotesTopic } from './accounting/statements-and-notes.js';
 import { balanceSheetAssetsTopic } from './accounting/balance-sheet-assets.js';
 import { balanceSheetLiabilitiesEquityTopic } from './accounting/balance-sheet-liabilities-equity.js';
+import { collaborationCommunicationTopic } from './time-management/collaboration-communication.js';
+import { behavioralStylesTopic } from './time-management/behavioral-styles.js';
+import { motivationalLeversTopic } from './time-management/motivational-levers.js';
 import { whatIsStrategyTopic } from './strategy/what-is-strategy.js';
 import { strategicLeadershipTopic } from './strategy/strategic-leadership.js';
 import { pestelTopic } from './strategy/pestel.js';
@@ -121,6 +124,9 @@ export const topics = [
   practicalGdprAiTopic,
   beyondChatgptTopic,
   mockExamTopic,
+  collaborationCommunicationTopic,
+  behavioralStylesTopic,
+  motivationalLeversTopic,
 ];
 
 // Strategy practice questions are written with the right answer first. Spread it over positions A to D
@@ -160,6 +166,11 @@ export const universes = {
     name: 'Harbor City Rovers',
     blurb:
       'A fictional football club in a made-up league. One consistent club for every Market Research example: its fans, its sponsors and its questions.',
+  },
+  crestline: {
+    name: 'Crestline Volleyball Club',
+    blurb:
+      'A fictional women\u2019s volleyball club with a head coach, a small staff and a squad of players. One consistent team for every Time Management and Collaborative Work example.',
   },
   beacon: {
     name: 'Beacon Athletic',
@@ -880,6 +891,77 @@ export const courses = [
           { id: 'practical-gdpr-ai', title: 'Practical 2: GDPR and AI Act in your prompts', sessions: 'Practical 2' },
           { id: 'beyond-chatgpt', title: 'Beyond ChatGPT: the AI ecosystem and multi-AI workflows', sessions: 'Ecosystem chapter' },
           { id: 'mock-exam', title: 'Mock exam and final exam preparation', sessions: 'Mock exam' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'time-management',
+    title: 'Time Management & Collaborative Work',
+    short: 'Time Management',
+    blurb:
+      'Work well with other people: understand your talents, your behavioral style and your motivational levers, and notice how others differ.',
+    universe: 'crestline',
+    syllabusDate: 'Fall 2026',
+    tag: 'Sessions 1, 3 and 7 ready',
+    reflectiveExam: true,
+    examFormat: {
+      date: 'Date not yet confirmed',
+      minutes: 60,
+      mode: 'On a computer with browser locking, closed book',
+      parts: [
+        { name: 'Part 1: 6 multiple choice questions', detail: 'Exercises on behavioral styles, emotions and motivational levers: the aim is to get the right answer.' },
+        { name: 'Part 2: 1 reflective essay', detail: 'Developing self-awareness: write about 10 lines about yourself, considering the subjects studied.' },
+        { name: 'Rules', detail: 'One hour. Closed book, no notes, no internet and no AI.' },
+      ],
+      focus: 'Behavioral styles, emotions and motivational levers, plus self-awareness. No sample questions were shared, so the practice here is written for this app.',
+    },
+    overview: [
+      { label: 'Format', text: '12 in-class hours across five sessions (3, 3, 2, 2 and 2 hours), 2 asynchronous hours and a 1-hour final exam. Taught by Manuela Caputi (Soft Skills).' },
+      { label: 'Continuous assessment (25%)', text: 'Class participation and engagement (100% of this part). You need at least 50% attendance to earn participation points.' },
+      { label: 'Final assessment (75%)', text: 'Individual, 1 hour: 6 multiple choice questions and a self-reflection essay of about 10 lines. Closed book, with browser locking, and no notes, internet or AI. The exam date has not been confirmed.' },
+      { label: 'What you should be able to do', text: 'Recognize your talents and behavioral styles (natural and adapted), understand how emotions affect behavior and motivation, and use motivational levers to work with others.' },
+      { label: 'Status of this guide', text: 'Built from the Day 1 and Day 2 slides, the self-evaluation test, the levers worksheet and the lever names given in class. Time management (Session 5) and emotions (Session 6) are added when those slides arrive.' },
+    ],
+    blocks: [
+      {
+        title: 'Working with others',
+        units: [
+          {
+            id: 'collaboration-communication',
+            title: 'Collaboration, communication and talents',
+            sessions: 'Session 1',
+            covers: ['Why collaboration is part of the game', 'Communication and your communicative signature', 'Outer game and inner game', 'Lenses of perception, and talents'],
+          },
+          {
+            id: 'behavioral-styles',
+            title: 'Behavioral styles: the four colors',
+            sessions: 'Session 3',
+            covers: ['Temperament and character', 'Thought or feelings, extroverted or introverted', 'Red, yellow, green and blue', 'Self-evaluation test'],
+          },
+        ],
+      },
+      {
+        title: 'Using the styles',
+        units: [
+          {
+            id: 'styles-time-management',
+            title: 'Using behavioral styles for time management',
+            sessions: 'Session 5',
+            covers: ['Slides not yet received'],
+          },
+          {
+            id: 'styles-emotions',
+            title: 'Behavioral styles and emotions',
+            sessions: 'Session 6',
+            covers: ['Slides not yet received'],
+          },
+          {
+            id: 'motivational-levers',
+            title: 'Motivational levers',
+            sessions: 'Session 7',
+            covers: ['The six levers', 'Ranking your levers', 'Two real moments', 'List of values'],
+          },
         ],
       },
     ],

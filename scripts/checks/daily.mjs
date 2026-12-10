@@ -156,7 +156,9 @@ export default function ({ eq, ok_ }) {
   eq(d2.streak, 2, 'daily: the next day adds to the streak');
   eq(getDaily().points - before, 5 * POINTS.correct + POINTS.complete, 'daily: points are per correct answer plus completion');
   ok_(d2.correct === 5, 'daily: all answers right');
-  ok_(d1.badges.includes('first') && d1.badges.includes('everyCourse'), 'daily: first-quiz and full-squad badges');
+  ok_(d1.badges.includes('first'), 'daily: first-quiz badge');
+  // A quiz can only hold one question from every course when it has at least as many questions as there are courses.
+  eq(d1.badges.includes('everyCourse'), examCourses.length <= 5, 'daily: full-squad badge needs a question from every course, so a 5-question quiz earns it only with 5 courses or fewer');
   ok_(d2.badges.includes('sweep'), 'daily: clean-sheet badge');
 
   eq(getPrefs().rewards.pats, 2, 'daily rewards: a second head pat');

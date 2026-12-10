@@ -1,6 +1,6 @@
 # Fall Sports Business Study Guides
 
-A calm, minimalist study app for five MSc Sports Business Management courses: **Accounting & Forecasting**, **Business Strategy**, **Market Research**, **International Sports Governance** and **Foundations of Sport Management**. Each topic has a plain-language explanation, key terms, a sports example built around a consistent fictional team, exam-style practice questions, and curated videos. There are also flashcards, search, dark mode, and progress tracking.
+A calm, minimalist study app for six MSc Sports Business Management courses: **Accounting & Forecasting**, **Business Strategy**, **Market Research**, **International Sports Governance** and **Foundations of Sport Management** and **Time Management & Collaborative Work**. Each topic has a plain-language explanation, key terms, a sports example built around a consistent fictional team, exam-style practice questions, and curated videos. There are also flashcards, search, dark mode, and progress tracking.
 
 This is an unofficial, student-made study aid. It supplements lectures and course materials and does not replace them. All explanations are written from scratch, and all teams and numbers are fictional.
 
