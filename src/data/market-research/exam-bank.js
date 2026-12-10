@@ -17,6 +17,12 @@
 // A third sheet (Research Methods Questions, Answers and Explanations, 40 multiple choice and 5 short answers) was matched the same way:
 // 22 of its questions were already here; m73, m74, m75, m79, m83 and m84 now carry the full stem and options, m49 the sheet's options,
 // and o1 the sheet's model answer. The rest were added as m115 to m126 and o14 to o17.
+// A fourth sheet (Market Research MCQ Revision, 29 questions with only the correct answer and a short explanation, plus Short-answer
+// revision questions 41 to 45) was matched the same way. 28 of its 29 multiple choice questions were already here with the same
+// correct answer, so they were left alone (the sheet's letters follow its own option order, not the exam's). The one new question
+// is m127: the sheet gave the stem and the correct option only, so its three wrong options are written, not copied. Of the short
+// answers, 41 and 43 are shorter forms of o7 and o6, which stay as they are. The other three were added as o18 to o20 with the
+// sheet's own stems and model answers.
 //
 // How to add a question:
 //  - Multiple choice: { id: 'm41', kind: 'mcq', topic, q, options: [...], answers: [index of the correct option(s)], explanation }.
@@ -1698,6 +1704,20 @@ export const examBank = [
     answers: [0],
     explanation: 'jamovi is statistical software for analysing numerical data. Zotero manages references, an interview guide is not software, and Taguette is for qualitative coding.',
   },
+  {
+    id: 'm127',
+    kind: 'mcq',
+    topic: 'why-market-research',
+    q: 'Before analysing the data, a researcher sets the significance level at .05. The statistical test returns p = .03. What is the usual decision?',
+    options: [
+      'Fail to reject the null at the .05 level.',
+      'Reject the null at the .05 level.',
+      'Conclude that the null hypothesis has been proven false with certainty.',
+      'Change the significance level to .03 and test again.',
+    ],
+    answers: [1],
+    explanation: 'The result of .03 is below the .05 level that was set before the analysis, so the usual decision is to reject the null. That makes the result statistically significant, but it does not prove the null is false with certainty.',
+  },
 
   // ================================================================ OPEN-ENDED (answer in no more than 15 words)
   {
@@ -1969,6 +1989,53 @@ export const examBank = [
     ],
     marking: [
       'Says it is a clear, focused question stating the relationship, outcome and population (1)',
+      'Stays within 15 words (1)',
+    ],
+  },  {
+    id: 'o18',
+    kind: 'short',
+    topic: 'questionnaire-design',
+    maxWords: 15,
+    marks: 2,
+    q: 'Why are demographic questions placed near the end?',
+    answer: [
+      'To avoid making participants uncomfortable early in the survey and reduce the risk of dropout.',
+      'In 15 words or fewer: To avoid making participants uncomfortable early in the survey and reduce the risk of dropout.',
+    ],
+    marking: [
+      'Gives a valid reason, such as avoiding discomfort early or reducing the risk of dropout (1)',
+      'Stays within 15 words (1)',
+    ],
+  },
+  {
+    id: 'o19',
+    kind: 'short',
+    topic: 'quantitative-overview',
+    maxWords: 15,
+    marks: 2,
+    q: 'When is an independent-samples t-test appropriate?',
+    answer: [
+      'When comparing the mean scores of two independent or unrelated groups.',
+      'In 15 words or fewer: When comparing the mean scores of two independent or unrelated groups.',
+    ],
+    marking: [
+      'Says it compares the mean scores of two independent or unrelated groups (1)',
+      'Stays within 15 words (1)',
+    ],
+  },
+  {
+    id: 'o20',
+    kind: 'short',
+    topic: 'methodology-paradigms',
+    maxWords: 15,
+    marks: 2,
+    q: 'What characterizes a semi-structured interview?',
+    answer: [
+      'It uses predetermined questions while allowing flexibility to ask additional follow-up questions.',
+      'In 15 words or fewer: It uses predetermined questions while allowing flexibility to ask additional follow-up questions.',
+    ],
+    marking: [
+      'Says it uses prepared questions and allows additional follow-up questions (1)',
       'Stays within 15 words (1)',
     ],
   },
