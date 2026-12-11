@@ -5567,3 +5567,114 @@ a.exam-mode {
   background: var(--nm-bg);
   box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light);
 }
+
+/* ---------- question bank: marks and the go-through mode ---------- */
+.mark-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--nm-bg);
+  box-shadow: inset 2px 2px 5px var(--nm-dark), inset -2px -2px 5px var(--nm-light);
+}
+.mark-badge.ok {
+  background: var(--good-soft);
+  box-shadow: 0 0 0 1.5px var(--good);
+}
+.mark-badge.review {
+  background: var(--bad-soft);
+  box-shadow: 0 0 0 1.5px var(--bad);
+}
+.bank-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+}
+.bank-track {
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--nm-bg);
+  box-shadow: inset 2px 2px 5px var(--nm-dark), inset -2px -2px 5px var(--nm-light);
+}
+.study-cta {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: var(--r-sm);
+}
+.study-cta p {
+  margin: 4px 0 0;
+}
+.study-mark {
+  display: grid;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+}
+.study-mark p {
+  margin: 0;
+}
+.study-mark-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.mark-btn {
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  background: var(--nm-bg);
+  box-shadow: 5px 5px 12px var(--nm-dark), -5px -5px 12px var(--nm-light);
+  cursor: pointer;
+}
+.mark-btn:active {
+  box-shadow: inset 3px 3px 8px var(--nm-dark), inset -3px -3px 8px var(--nm-light);
+}
+.mark-btn.review {
+  box-shadow: 5px 5px 12px var(--nm-dark), -5px -5px 12px var(--nm-light), inset 0 0 0 2px var(--bad);
+}
+.mark-btn.ok {
+  box-shadow: 5px 5px 12px var(--nm-dark), -5px -5px 12px var(--nm-light), inset 0 0 0 2px var(--good);
+}
+.mark-btn[aria-pressed='true'].review {
+  background: var(--bad-soft);
+}
+.mark-btn[aria-pressed='true'].ok {
+  background: var(--good-soft);
+}
+.mark-chip.review[aria-pressed='true'] {
+  background: var(--bad-soft);
+  color: var(--ink);
+}
+.mark-chip.ok[aria-pressed='true'] {
+  background: var(--good-soft);
+  color: var(--ink);
+}
+.study-end {
+  display: grid;
+  gap: 12px;
+  padding: 20px 22px;
+}
+.study-end h2,
+.study-end p {
+  margin: 0;
+}
+@media (max-width: 420px) {
+  .study-mark-buttons {
+    grid-template-columns: 1fr;
+  }
+}
+
+.study-anchor {
+  scroll-margin-top: 12px;
+}

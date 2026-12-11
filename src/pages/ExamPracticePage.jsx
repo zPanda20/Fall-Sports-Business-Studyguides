@@ -599,6 +599,11 @@ export default function ExamPracticePage() {
                 <b>Browse the whole bank ({(course.examBank || []).length})</b>
                 <span>Every question with its answer: search, filter by topic, and check what you got wrong.</span>
               </Link>
+              <Link to={`/course/${course.id}/bank/study`} className="exam-mode nm irid">
+                <Icon name="practice" size={22} />
+                <b>Go through every question</b>
+                <span>One at a time: try an answer, then mark it Need to review or Comfortable. Your marks are saved on this device.</span>
+              </Link>
             </div>
           </>
         )}
