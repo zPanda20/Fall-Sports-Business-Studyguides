@@ -5701,3 +5701,27 @@ a.exam-mode {
   gap: 6px;
   min-width: 0;
 }
+
+.marks-transfer {
+  display: grid;
+  gap: 12px;
+  padding: 14px 18px;
+  border-radius: var(--r-sm);
+}
+.marks-transfer h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.share-code {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: var(--r-sm);
+  color: var(--ink);
+  background: var(--nm-bg);
+  box-shadow: inset 3px 3px 7px var(--nm-dark), inset -3px -3px 7px var(--nm-light);
+  font: 0.85rem/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  word-break: break-all;
+  resize: vertical;
+}

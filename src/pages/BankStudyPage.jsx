@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getCourse, topicsForCourse } from '../data/index.js';
 import Rich from '../lib/Rich.jsx';
+import MarksTransfer from '../components/MarksTransfer.jsx';
 import { clearMarks, countMarks, getMarks, inScope, setMark, useBankMarks } from '../lib/bankMarks.js';
 
 // Go through the whole question bank one question at a time: try an answer, check it, then mark the question as
@@ -248,6 +249,8 @@ export default function BankStudyPage() {
           Your marks are saved in this browser, so you can stop and carry on later.
         </p>
       </header>
+
+      <MarksTransfer courseId={courseId} bankIds={bank.map((b) => b.id)} />
 
       <section className="bank-controls glass" aria-label="What to go through">
         <div className="bank-summary" aria-live="polite">

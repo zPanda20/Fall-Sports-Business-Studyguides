@@ -1,5 +1,5 @@
 // Question-bank marks: setting, changing and clearing marks, counts and scopes, per course.
-import { getMarks, setMark, clearMarks, countMarks, inScope, STATUSES } from '../../src/lib/bankMarks.js';
+import { getMarks, setMark, clearMarks, countMarks, inScope, STATUSES, encodeMarks, decodeMarks, applyMarks } from '../../src/lib/bankMarks.js';
 
 export default function ({ eq, ok_ }) {
   const C = 'market-research';
@@ -29,4 +29,30 @@ export default function ({ eq, ok_ }) {
   clearMarks('techway');
   eq(Object.keys(getMarks(C)).length, 0, 'bank marks: clearing removes every mark');
   eq(STATUSES.join(','), 'review,ok', 'bank marks: two statuses');
+
+  // Share code: marks survive a round trip, a typo is caught, and a code for another bank is refused.
+  const T = 'market-research';
+  clearMarks(T);
+  const sample = { m1: 'ok', m2: 'review', m137: 'ok', o1: 'review', o52: 'ok', w7: 'review' };
+  for (const [id, st] of Object.entries(sample)) setMark(T, id, st);
+  const code = encodeMarks(T);
+  ok_(code.startsWith('SG1-') && /^SG1-[A-Za-z0-9_-]+$/.test(code), 'share code: text-message safe characters');
+  const back = decodeMarks(T, code);
+  ok_(back.ok && JSON.stringify(Object.entries(back.marks).sort()) === JSON.stringify(Object.entries(sample).sort()), 'share code: every mark comes back');
+  ok_(decodeMarks(T, `https://example.org/app/#/course/${T}/bank/study?code=${encodeURIComponent(code)}`).ok, 'share code: a whole link works too');
+  ok_(decodeMarks(T, `  ${code.slice(0, 20)}\n${code.slice(20)} `).ok, 'share code: line breaks and spaces are ignored');
+  ok_(!decodeMarks(T, code.slice(0, -3)).ok, 'share code: a cut-off code is refused');
+  const flipped = code.slice(0, 12) + (code[12] === 'A' ? 'B' : 'A') + code.slice(13);
+  ok_(!decodeMarks(T, flipped).ok, 'share code: a changed character is refused');
+  ok_(!decodeMarks('strategy', code).ok, 'share code: a code for another course is refused');
+  ok_(!decodeMarks(T, 'hello').ok, 'share code: text that is not a code is refused');
+  const empty = decodeMarks(T, encodeMarks(T, {}));
+  ok_(empty.ok && Object.keys(empty.marks).length === 0, 'share code: an empty set round-trips');
+  clearMarks(T);
+  setMark(T, 'm5', 'ok');
+  applyMarks(T, { m5: 'review', m6: 'ok' }, 'merge', ['m5', 'm6']);
+  eq(JSON.stringify(getMarks(T)), JSON.stringify({ m5: 'review', m6: 'ok' }), 'share code: merge lets the code win');
+  applyMarks(T, { m9: 'ok', zz: 'ok' }, 'replace', ['m5', 'm9']);
+  eq(JSON.stringify(getMarks(T)), JSON.stringify({ m9: 'ok' }), 'share code: replace swaps the marks and drops ids not in the bank');
+  clearMarks(T);
 }
