@@ -57,7 +57,7 @@ export default function MarksTransfer({ courseId, bankIds }) {
 
   return (
     <section className="marks-transfer glass" aria-label="Move my marks to another device">
-      <button type="button" className="text-link" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+      <button type="button" className="button secondary small fit irid" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {open ? 'Hide' : 'Move my marks to another device'}
       </button>
       {open && (

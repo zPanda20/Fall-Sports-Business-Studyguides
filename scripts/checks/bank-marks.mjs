@@ -1,4 +1,6 @@
 // Question-bank marks: setting, changing and clearing marks, counts and scopes, per course.
+import { courses } from '../../src/data/index.js';
+import { shuffleOptions } from '../../src/lib/shuffleOptions.js';
 import { getMarks, setMark, clearMarks, countMarks, inScope, STATUSES, encodeMarks, decodeMarks, applyMarks } from '../../src/lib/bankMarks.js';
 
 export default function ({ eq, ok_ }) {
@@ -55,4 +57,26 @@ export default function ({ eq, ok_ }) {
   applyMarks(T, { m9: 'ok', zz: 'ok' }, 'replace', ['m5', 'm9']);
   eq(JSON.stringify(getMarks(T)), JSON.stringify({ m9: 'ok' }), 'share code: replace swaps the marks and drops ids not in the bank');
   clearMarks(T);
+
+  // Shuffled display keeps the right options marked correct, and does not touch the stored question.
+  let moved = 0;
+  let total = 0;
+  for (const c of courses) {
+    for (const b of c.examBank || []) {
+      if (!Array.isArray(b.options)) continue;
+      const before = JSON.stringify(b);
+      for (const seed of [1, 99, 12345]) {
+        const v = shuffleOptions(b, seed);
+        const sameOptions = [...v.options].sort().join('|') === [...b.options].sort().join('|');
+        const rightText = b.answers.map((i) => b.options[i]).sort().join('|');
+        const shuffledRight = v.answers.map((i) => v.options[i]).sort().join('|');
+        ok_(sameOptions && rightText === shuffledRight && v.answers.length === b.answers.length, `shuffle ${c.id} ${b.id}: same options, same correct ones`);
+        ok_(JSON.stringify(shuffleOptions(b, seed)) === JSON.stringify(v), `shuffle ${c.id} ${b.id}: stable for one seed`);
+        total += 1;
+        if (v.options.join('|') !== b.options.join('|')) moved += 1;
+      }
+      ok_(JSON.stringify(b) === before, `shuffle ${c.id} ${b.id}: stored question untouched`);
+    }
+  }
+  ok_(moved > total * 0.6, 'shuffle: the order really changes for most questions');
 }

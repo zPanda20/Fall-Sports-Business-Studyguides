@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getCourse, topicsForCourse } from '../data/index.js';
+import { shuffleOptions } from '../lib/shuffleOptions.js';
 import Rich from '../lib/Rich.jsx';
 import { countMarks, inScope, setMark, useBankMarks } from '../lib/bankMarks.js';
 
@@ -46,7 +47,8 @@ function Answer({ b }) {
   );
 }
 
-function BankItem({ b, n, topicTitle, showAll, courseId, mark }) {
+function BankItem({ b: stored, n, topicTitle, showAll, courseId, mark }) {
+  const b = useMemo(() => shuffleOptions(stored), [stored]);
   const [open, setOpen] = useState(false);
   const shown = showAll || open;
   const isMcq = Array.isArray(b.options);
@@ -210,7 +212,7 @@ export default function QuestionBankPage() {
             {showAll ? 'Hide all answers' : 'Show all answers'}
           </button>
           <span className="meta" aria-live="polite">Showing {shownItems.length} of {bank.length}</span>
-          {filtered && <button type="button" className="text-link" onClick={clear}>Clear filters</button>}
+          {filtered && <button type="button" className="button secondary small fit irid" onClick={clear}>Clear filters</button>}
         </div>
       </section>
 

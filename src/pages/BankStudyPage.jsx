@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getCourse, topicsForCourse } from '../data/index.js';
 import Rich from '../lib/Rich.jsx';
 import MarksTransfer from '../components/MarksTransfer.jsx';
+import { shuffleOptions } from '../lib/shuffleOptions.js';
 import { clearMarks, countMarks, getMarks, inScope, setMark, useBankMarks } from '../lib/bankMarks.js';
 
 // Go through the whole question bank one question at a time: try an answer, check it, then mark the question as
@@ -24,7 +25,8 @@ function sameSet(a, b) {
   return a.size === b.length && b.every((x) => a.has(x));
 }
 
-function StudyCard({ b, topicTitle, mark, position, onMark, onSkip, onBack, canGoBack }) {
+function StudyCard({ b: stored, topicTitle, mark, position, onMark, onSkip, onBack, canGoBack }) {
+  const b = useMemo(() => shuffleOptions(stored), [stored]);
   const mcq = isMcq(b);
   const multi = mcq && b.answers.length > 1;
   const [picks, setPicks] = useState(() => new Set());
@@ -156,9 +158,9 @@ function StudyCard({ b, topicTitle, mark, position, onMark, onSkip, onBack, canG
           </button>
         </div>
         <div className="bank-row">
-          {canGoBack && <button type="button" className="text-link" onClick={onBack}>Previous</button>}
-          <button type="button" className="text-link" onClick={onSkip}>Skip without marking</button>
-          {mark && <button type="button" className="text-link" onClick={() => onMark(null, true)}>Clear this mark</button>}
+          {canGoBack && <button type="button" className="button secondary small fit irid" onClick={onBack}>Previous</button>}
+          <button type="button" className="button secondary small fit irid" onClick={onSkip}>Skip without marking</button>
+          {mark && <button type="button" className="button secondary small fit irid" onClick={() => onMark(null, true)}>Clear this mark</button>}
         </div>
       </div>
     </article>
@@ -266,7 +268,7 @@ export default function BankStudyPage() {
             {cfg.topic !== 'all' ? `, ${titles[cfg.topic] || cfg.topic}` : ''}
             {cfg.random ? ', shuffled' : ''}
           </span>
-          <button type="button" className="text-link" aria-expanded={setup} onClick={() => setSetup((v) => !v)}>
+          <button type="button" className="button secondary small fit irid" aria-expanded={setup} onClick={() => setSetup((v) => !v)}>
             {setup ? 'Hide choices' : 'Change what I go through'}
           </button>
         </div>
@@ -365,16 +367,16 @@ export default function BankStudyPage() {
       )}
 
       <section className="bank-row">
-        <Link to={`/course/${course.id}/bank${cfg.scope === 'review' || cfg.scope === 'ok' ? `?mark=${cfg.scope}` : ''}`} className="text-link">Back to the question list</Link>
+        <Link to={`/course/${course.id}/bank${cfg.scope === 'review' || cfg.scope === 'ok' ? `?mark=${cfg.scope}` : ''}`} className="button secondary small fit irid">Back to the question list</Link>
         {(totals.ok + totals.review > 0) && (
           confirmClear ? (
             <>
               <span className="meta">Remove all {totals.ok + totals.review} marks?</span>
-              <button type="button" className="text-link" onClick={() => { clearMarks(courseId); setConfirmClear(false); setQueue(build(cfg)); setI(0); }}>Yes, clear them</button>
-              <button type="button" className="text-link" onClick={() => setConfirmClear(false)}>Cancel</button>
+              <button type="button" className="button secondary small fit irid" onClick={() => { clearMarks(courseId); setConfirmClear(false); setQueue(build(cfg)); setI(0); }}>Yes, clear them</button>
+              <button type="button" className="button secondary small fit irid" onClick={() => setConfirmClear(false)}>Cancel</button>
             </>
           ) : (
-            <button type="button" className="text-link" onClick={() => setConfirmClear(true)}>Clear all my marks</button>
+            <button type="button" className="button secondary small fit irid" onClick={() => setConfirmClear(true)}>Clear all my marks</button>
           )
         )}
       </section>
