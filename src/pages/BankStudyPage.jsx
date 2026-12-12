@@ -54,7 +54,7 @@ function StudyCard({ b, topicTitle, mark, position, onMark, onSkip, onBack, canG
     <article className="exam-q glass" aria-label={`Question ${b.id}`}>
       <div className="exam-head">
         <span className="pill">{kind}</span>
-        <span className="meta">{topicTitle} · {b.id}</span>
+        <span className="meta">{topicTitle} · {b.id}{b.source === 'mock' ? ' · Mock exam' : ''}</span>
         {mark && <span className={`mark-badge ${mark}`}>{mark === 'ok' ? 'Marked comfortable' : 'Marked to review'}</span>}
       </div>
       <p className="meta">{position}</p>

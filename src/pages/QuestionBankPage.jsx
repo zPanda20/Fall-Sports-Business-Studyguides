@@ -57,7 +57,7 @@ function BankItem({ b, n, topicTitle, showAll, courseId, mark }) {
     <article className="exam-q glass" aria-label={`Question ${b.id}`}>
       <div className="exam-head">
         <span className="pill">{kindLabel}</span>
-        <span className="meta">{topicTitle} · {b.id}</span>
+        <span className="meta">{topicTitle} · {b.id}{b.source === 'mock' ? ' · Mock exam' : ''}</span>
         {mark && <span className={`mark-badge ${mark}`}>{mark === 'ok' ? 'Comfortable' : 'To review'}</span>}
       </div>
       <p className="question"><Rich text={b.q} /></p>

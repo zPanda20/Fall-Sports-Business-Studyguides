@@ -51,6 +51,14 @@ export default function ({ eq, ok_ }) {
   eq(key('m72'), '0.7.', 'MR bank: m72 slope question keyed to 0.7');
   eq(key('m83'), 'Qualtrics.', 'MR bank: m83 keyed to Qualtrics');
 
+  // The mock-exam items (a classmate's document, not the instructor's bank) are tagged, complete and within the word limit.
+  const mock = examBank.filter((q) => q.source === 'mock');
+  eq(mock.length, 42, 'MR bank: 42 mock-exam items are tagged source mock');
+  ok_(mock.every((q) => topicIds.has(q.topic)), 'MR bank: every mock-exam item has a Market Research topic');
+  ok_(mock.filter((q) => q.kind === 'mcq').every((q) => q.options.length === 4 && q.answers.length === 1 && q.answers[0] < 4 && q.explanation.length > 20), 'MR bank: mock-exam multiple choice items have four options, one key and an explanation');
+  ok_(mock.filter((q) => q.kind === 'short').every((q) => q.answer[0].split(/\s+/).length <= q.maxWords && q.marking.length === 2), 'MR bank: mock-exam model answers fit the word limit and carry two marking points');
+  ok_(examBank.filter((q) => q.source !== 'mock').every((q) => !q.source), 'MR bank: only the mock-exam items carry a source tag');
+
   // The daily quiz uses only the bank for this course, and skips the open-ended items.
   const mr = buildCatalog().filter((i) => i.courseId === 'market-research');
   eq(mr.length, mcqs.length, 'MR bank: the daily pool is exactly the multiple-choice bank');
