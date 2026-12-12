@@ -163,7 +163,11 @@ function McqSitting({ qs, clock, minutes, onNew, onBack, weighted = false, compa
                         onClick={() => toggle(n, i, q.multi)}
                       >
                         <span className="option-mark" aria-hidden="true">{mark}</span>
-                        <span>{text}</span>
+                        <span className="option-body">
+                          <span>{text}</span>
+                          {finished && isPicked && <span className={`option-tag ${isCorrect ? 'ok' : 'bad'}`}>Your answer</span>}
+                          {finished && isCorrect && !isPicked && q.multi && <span className="option-tag miss">You missed this</span>}
+                        </span>
                         {finished && isCorrect && <span className="sr-only"> (correct answer)</span>}
                         {finished && isPicked && !isCorrect && <span className="sr-only"> (your answer, incorrect)</span>}
                         {finished && isCorrect && !isPicked && <span className="sr-only"> (you missed this one)</span>}
